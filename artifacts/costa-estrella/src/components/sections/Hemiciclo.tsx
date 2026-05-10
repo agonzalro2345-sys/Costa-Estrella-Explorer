@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { motion } from "framer-motion";
 import { PARTIES } from "@/data/costaEstrella";
 import { PartyTooltip, PartyTooltipCard } from "@/components/PartyTooltip";
 import congresoBanner from "@assets/Costa_Estrella_(4)_1778385007802.png";
@@ -12,6 +11,13 @@ interface SvgHover {
   y: number;
 }
 
+const CIRCLE_R = 5.5;
+const SPACING = 12;
+const CX = 250;
+const CY = 270;
+const R0 = 68;
+const DR = 30;
+
 function buildSeats(tab: Tab) {
   const seats: { color: string; sigla: string; name: string; bloque: string }[] = [];
   [...PARTIES].sort((a, b) => a.order - b.order).forEach(p => {
@@ -23,11 +29,10 @@ function buildSeats(tab: Tab) {
 
 function hemiLayout(n: number) {
   const rows: { r: number; count: number }[] = [];
-  const cx = 250, cy = 255, r0 = 65, dr = 28;
   let remaining = n, rowIdx = 0;
   while (remaining > 0) {
-    const r = r0 + rowIdx * dr;
-    const maxInRow = Math.floor(Math.PI * r / 11);
+    const r = R0 + rowIdx * DR;
+    const maxInRow = Math.floor(Math.PI * r / SPACING);
     const inRow = Math.min(maxInRow, remaining);
     rows.push({ r, count: inRow });
     remaining -= inRow;
@@ -38,7 +43,7 @@ function hemiLayout(n: number) {
     const step = Math.PI / (row.count + 1);
     for (let i = 0; i < row.count; i++) {
       const angle = Math.PI - step * (i + 1);
-      positions.push({ x: cx + row.r * Math.cos(angle), y: cy - row.r * Math.sin(angle) });
+      positions.push({ x: CX + row.r * Math.cos(angle), y: CY - row.r * Math.sin(angle) });
     }
   });
   return positions;
@@ -105,31 +110,32 @@ export default function Hemiciclo() {
 
       <div className="bg-card border border-border rounded-xl p-4 mb-6">
         <svg
-          viewBox="0 0 500 265"
-          className="w-full max-w-xl mx-auto block"
+          viewBox="0 0 500 280"
+          className="w-full max-w-2xl mx-auto block"
           aria-label="Hemiciclo del Congreso de Costa Estrella"
           onMouseMove={handleSvgMouseMove}
           onMouseLeave={() => setSvgHover(null)}
         >
-          <line x1="20" y1="255" x2="480" y2="255" stroke="currentColor" strokeWidth="0.5" opacity="0.2" />
+          <line x1="20" y1={CY} x2="480" y2={CY} stroke="currentColor" strokeWidth="0.5" opacity="0.2" />
           {positions.map((pos, i) => {
             if (!seats[i]) return null;
             const seat = seats[i];
+            const isHovered = svgHover?.sigla === seat.sigla;
             return (
               <circle
                 key={i}
                 cx={pos.x.toFixed(1)}
                 cy={pos.y.toFixed(1)}
-                r="4.5"
+                r={isHovered ? CIRCLE_R + 1 : CIRCLE_R}
                 fill={seat.color}
-                stroke={svgHover?.sigla === seat.sigla ? "white" : "transparent"}
-                strokeWidth="1"
-                style={{ cursor: "pointer", transition: "r 0.1s" }}
+                stroke={isHovered ? "white" : "transparent"}
+                strokeWidth={isHovered ? "1.5" : "0"}
+                style={{ cursor: "pointer", transition: "r 0.1s, stroke-width 0.1s" }}
                 onMouseEnter={e => handleSvgCircleEnter(e, seat.sigla)}
               />
             );
           })}
-          <text x="250" y="253" textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.4">{seats.length} escaños</text>
+          <text x={CX} y={CY - 4} textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.4">{seats.length} escaños</text>
         </svg>
         <p className="text-center text-xs text-muted-foreground mt-2 min-h-4">
           {svgHover

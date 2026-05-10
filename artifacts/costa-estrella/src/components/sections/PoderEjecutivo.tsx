@@ -1,7 +1,9 @@
-import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { EXEC_DATA, PARTY_COLORS, contrastText, type ExecPerson } from "@/data/costaEstrella";
+
 import presImg from "@assets/2_1778384950514.png";
 import vpImg from "@assets/3_1778384959919.png";
 import jgmImg from "@assets/4_1778384970035.png";
@@ -12,6 +14,19 @@ import defImg from "@assets/8_1778384983912.png";
 import jusImg from "@assets/9_1778384983913.png";
 import eduImg from "@assets/10_1778384983913.png";
 import sgpImg from "@assets/22_1778384994730.png";
+import salImg from "@assets/11_1778386893882.png";
+import traImg from "@assets/12_1778386893890.png";
+import enImg from "@assets/13_1778386893891.png";
+import ambImg from "@assets/14_1778386893891.png";
+import agrImg from "@assets/15_1778386893892.png";
+import proImg from "@assets/16_1778386893892.png";
+import infImg from "@assets/17_1778386893893.png";
+import vivImg from "@assets/18_1778386893893.png";
+import cieImg from "@assets/19_1778386893893.png";
+import culImg from "@assets/20_1778386893894.png";
+import iguImg from "@assets/21_1778386893894.png";
+import sieImg from "@assets/23_1778386893894.png";
+import stpImg from "@assets/24_1778386893895.png";
 
 const ID_BANNER: Record<string, string> = {
   pres: presImg,
@@ -24,6 +39,19 @@ const ID_BANNER: Record<string, string> = {
   mjus: jusImg,
   medu: eduImg,
   sgp: sgpImg,
+  msal: salImg,
+  mtra: traImg,
+  men: enImg,
+  mamb: ambImg,
+  magr: agrImg,
+  mpro: proImg,
+  minf: infImg,
+  mviv: vivImg,
+  mcie: cieImg,
+  mcul: culImg,
+  migu: iguImg,
+  sie: sieImg,
+  stp: stpImg,
 };
 
 function flattenPeople(nodes: ExecPerson[]): ExecPerson[] {
@@ -52,6 +80,42 @@ function matchSearch(node: ExecPerson, q: string): boolean {
   return false;
 }
 
+interface ExecTooltipCardProps {
+  nodeId: string;
+  role: string;
+  name: string;
+  x: number;
+  y: number;
+}
+
+function ExecTooltipCard({ nodeId, role, name, x, y }: ExecTooltipCardProps) {
+  const banner = ID_BANNER[nodeId];
+  if (!banner) return null;
+
+  const cardW = 280;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  let left = x + 14;
+  let top = y - 10;
+  if (left + cardW > vw - 8) left = x - cardW - 10;
+  if (top + 120 > vh - 8) top = vh - 120 - 8;
+  if (top < 8) top = 8;
+
+  return createPortal(
+    <div className="fixed z-[9999] pointer-events-none" style={{ left, top }}>
+      <div className="bg-card border border-border rounded-xl shadow-xl overflow-hidden" style={{ width: cardW }}>
+        <img src={banner} alt={role} className="w-full object-cover" style={{ maxHeight: 72 }} />
+        <div className="px-3 py-2">
+          <p className="text-xs text-muted-foreground leading-tight">{role}</p>
+          <p className="text-sm font-semibold text-foreground">{name}</p>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 interface OrgNodeProps {
   node: ExecPerson;
   query: string;
@@ -60,24 +124,42 @@ interface OrgNodeProps {
 
 function OrgNode({ node, query, depth }: OrgNodeProps) {
   const [open, setOpen] = useState(depth < 1);
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
+  const hasBanner = !!(node.id && ID_BANNER[node.id]);
   const hasChildren = !!node.children?.length;
+
   const bg = PARTY_COLORS[node.party] || "#888780";
   const fg = contrastText(bg);
-  const banner = node.id ? ID_BANNER[node.id] : undefined;
+
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    setTooltipPos({ x: e.clientX, y: e.clientY });
+  }, []);
+
+  const handleMouseEnter = useCallback((e: React.MouseEvent) => {
+    if (!hasBanner) return;
+    setTooltipPos({ x: e.clientX, y: e.clientY });
+    document.addEventListener("mousemove", handleMouseMove);
+  }, [hasBanner, handleMouseMove]);
+
+  const handleMouseLeave = useCallback(() => {
+    setTooltipPos(null);
+    document.removeEventListener("mousemove", handleMouseMove);
+  }, [handleMouseMove]);
+
+  useEffect(() => {
+    return () => document.removeEventListener("mousemove", handleMouseMove);
+  }, [handleMouseMove]);
 
   if (query && !matchSearch(node, query)) return null;
 
   return (
     <div className={depth > 0 ? "ml-5 border-l border-border pl-3" : ""}>
-      {banner ? (
-        <div className="mb-1">
-          <img src={banner} alt={node.role} className="h-8 w-auto rounded overflow-hidden" />
-        </div>
-      ) : null}
       <div
-        className={`flex items-center gap-2 rounded-lg px-3 py-2 mb-1 cursor-pointer border border-transparent hover:bg-muted/40 transition-colors ${depth === 0 ? "bg-card border-border shadow-sm" : "bg-muted/20"}`}
+        className={`flex items-center gap-2 rounded-lg px-3 py-2 mb-1 border border-transparent transition-colors ${depth === 0 ? "bg-card border-border shadow-sm" : "bg-muted/20"} ${hasChildren ? "cursor-pointer hover:bg-muted/40" : hasBanner ? "cursor-default hover:bg-muted/30" : "hover:bg-muted/20"}`}
         style={{ borderLeftColor: bg, borderLeftWidth: "3px" }}
         onClick={() => hasChildren && setOpen(o => !o)}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
         data-testid={`exec-node-${node.id || node.name.slice(0, 10)}`}
       >
         <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: bg }} />
@@ -85,6 +167,11 @@ function OrgNode({ node, query, depth }: OrgNodeProps) {
           <p className={`text-sm font-medium text-foreground leading-tight ${depth === 0 ? "font-semibold" : ""}`}>{node.name}</p>
           <p className="text-xs text-muted-foreground truncate">{node.role}</p>
         </div>
+        {hasBanner && (
+          <span className="text-xs text-muted-foreground/50 flex-shrink-0 hidden sm:inline">
+            ◆
+          </span>
+        )}
         <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full flex-shrink-0" style={{ background: bg, color: fg }}>{node.party}</span>
         {hasChildren && (
           <span className="text-muted-foreground flex-shrink-0">
@@ -92,6 +179,11 @@ function OrgNode({ node, query, depth }: OrgNodeProps) {
           </span>
         )}
       </div>
+
+      {tooltipPos && node.id && (
+        <ExecTooltipCard nodeId={node.id} role={node.role} name={node.name} x={tooltipPos.x} y={tooltipPos.y} />
+      )}
+
       {hasChildren && (
         <AnimatePresence>
           {(open || !!query) && (
@@ -171,13 +263,16 @@ export default function PoderEjecutivo() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-      <div className="flex items-center gap-4 mb-6">
+      <div className="flex items-center gap-4 mb-2">
         <img src={presImg} alt="Presidencia de la República" className="h-8 w-auto" />
         <div>
           <h2 className="text-xl font-bold text-foreground">Poder Ejecutivo</h2>
           <p className="text-sm text-muted-foreground">Gobierno de Tomás León Rosenbauer · Período 2022-2026</p>
         </div>
       </div>
+      <p className="text-xs text-muted-foreground mb-6 pl-1">
+        Pasa el cursor sobre cualquier cargo para ver la imagen institucional del organismo.
+      </p>
 
       <div className="flex gap-2 mb-6">
         {(["org", "dist"] as const).map(t => (
