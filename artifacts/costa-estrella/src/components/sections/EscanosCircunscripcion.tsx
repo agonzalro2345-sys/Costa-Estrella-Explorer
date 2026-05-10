@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
 import { Search, ArrowUpDown } from "lucide-react";
 import { SEN_DATA, CAM_DATA, PARTY_COLORS, BLOQUE_MAP, BLOQUE_COLORS, PARTY_ORDER, contrastText, type CircunscripcionSeat } from "@/data/costaEstrella";
+import { PartyTooltip } from "@/components/PartyTooltip";
 import congresoBanner from "@assets/Costa_Estrella_(4)_1778385007802.png";
 
 type Tab = "sen" | "cam";
@@ -70,9 +70,14 @@ export default function EscanosCircunscripcion() {
               const bg = PARTY_COLORS[p] || "#888";
               const fg = contrastText(bg);
               return (
-                <span key={p} className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-semibold" style={{ background: bg, color: fg }}>
-                  {p} {n}
-                </span>
+                <PartyTooltip key={p} sigla={p}>
+                  <span
+                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-semibold cursor-default select-none hover:scale-110 transition-transform"
+                    style={{ background: bg, color: fg }}
+                  >
+                    {p} {n}
+                  </span>
+                </PartyTooltip>
               );
             })}
           </div>
@@ -139,7 +144,7 @@ export default function EscanosCircunscripcion() {
                   Total <ArrowUpDown className="h-3 w-3 opacity-50" />
                 </button>
               </th>
-              <th className="text-left px-3 py-2.5 text-xs font-medium text-muted-foreground">Distribución</th>
+              <th className="text-left px-3 py-2.5 text-xs font-medium text-muted-foreground">Distribución (pasa el cursor para ver el partido)</th>
               <th className="text-left px-3 py-2.5 text-xs font-medium text-muted-foreground">Bloques</th>
             </tr>
           </thead>

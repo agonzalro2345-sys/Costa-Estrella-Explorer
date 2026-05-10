@@ -1,14 +1,15 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { PARTIES } from "@/data/costaEstrella";
+import { PartyTooltip, PartyTooltipCard } from "@/components/PartyTooltip";
 import congresoBanner from "@assets/Costa_Estrella_(4)_1778385007802.png";
 
 type Tab = "sen" | "cam";
 
-interface TooltipInfo {
-  name: string;
+interface SvgHover {
   sigla: string;
-  bloque: string;
+  x: number;
+  y: number;
 }
 
 function buildSeats(tab: Tab) {
@@ -45,8 +46,7 @@ function hemiLayout(n: number) {
 
 export default function Hemiciclo() {
   const [tab, setTab] = useState<Tab>("sen");
-  const [tooltip, setTooltip] = useState<TooltipInfo | null>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
+  const [svgHover, setSvgHover] = useState<SvgHover | null>(null);
 
   const seats = buildSeats(tab);
   const positions = hemiLayout(seats.length);
@@ -57,6 +57,14 @@ export default function Hemiciclo() {
   const opo = PARTIES.filter(p => p.bloque === "Oposición").reduce((s, p) => s + (tab === "sen" ? p.sen : p.cam), 0);
 
   const bloques = ["Gobierno", "Independientes", "Oposición"] as const;
+
+  const handleSvgCircleEnter = useCallback((e: React.MouseEvent<SVGCircleElement>, sigla: string) => {
+    setSvgHover({ sigla, x: e.clientX, y: e.clientY });
+  }, []);
+
+  const handleSvgMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+    if (svgHover) setSvgHover(prev => prev ? { ...prev, x: e.clientX, y: e.clientY } : null);
+  }, [svgHover]);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -97,33 +105,40 @@ export default function Hemiciclo() {
 
       <div className="bg-card border border-border rounded-xl p-4 mb-6">
         <svg
-          ref={svgRef}
           viewBox="0 0 500 265"
           className="w-full max-w-xl mx-auto block"
           aria-label="Hemiciclo del Congreso de Costa Estrella"
+          onMouseMove={handleSvgMouseMove}
+          onMouseLeave={() => setSvgHover(null)}
         >
           <line x1="20" y1="255" x2="480" y2="255" stroke="currentColor" strokeWidth="0.5" opacity="0.2" />
           {positions.map((pos, i) => {
             if (!seats[i]) return null;
+            const seat = seats[i];
             return (
               <circle
                 key={i}
                 cx={pos.x.toFixed(1)}
                 cy={pos.y.toFixed(1)}
-                r="4.2"
-                fill={seats[i].color}
-                style={{ cursor: "pointer" }}
-                onMouseEnter={() => setTooltip({ name: seats[i].name, sigla: seats[i].sigla, bloque: seats[i].bloque })}
-                onMouseLeave={() => setTooltip(null)}
+                r="4.5"
+                fill={seat.color}
+                stroke={svgHover?.sigla === seat.sigla ? "white" : "transparent"}
+                strokeWidth="1"
+                style={{ cursor: "pointer", transition: "r 0.1s" }}
+                onMouseEnter={e => handleSvgCircleEnter(e, seat.sigla)}
               />
             );
           })}
           <text x="250" y="253" textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.4">{seats.length} escaños</text>
         </svg>
         <p className="text-center text-xs text-muted-foreground mt-2 min-h-4">
-          {tooltip ? `${tooltip.name} (${tooltip.sigla}) · ${tooltip.bloque}` : "Pasa el cursor sobre un escaño para ver el partido"}
+          {svgHover
+            ? (() => { const p = PARTIES.find(x => x.sigla === svgHover.sigla); return p ? `${p.name} (${p.sigla}) · ${p.bloque}` : ""; })()
+            : "Pasa el cursor sobre un escaño para ver el partido"}
         </p>
       </div>
+
+      {svgHover && <PartyTooltipCard sigla={svgHover.sigla} x={svgHover.x} y={svgHover.y} />}
 
       <div className="border border-border rounded-xl overflow-hidden">
         <div className="grid grid-cols-[2fr_3fr_64px_64px_80px] bg-muted/50 border-b border-border">
@@ -150,8 +165,12 @@ export default function Hemiciclo() {
                       <span className="text-xs text-muted-foreground">{p.bloque}</span>
                     </div>
                     <div className="px-3 py-2">
-                      <p className="text-sm font-medium text-foreground leading-tight">{p.name}</p>
-                      <p className="text-xs text-muted-foreground">{p.sigla}</p>
+                      <PartyTooltip sigla={p.sigla} className="inline-block">
+                        <div className="cursor-default">
+                          <p className="text-sm font-medium text-foreground leading-tight hover:underline decoration-dotted">{p.name}</p>
+                          <p className="text-xs text-muted-foreground">{p.sigla}</p>
+                        </div>
+                      </PartyTooltip>
                     </div>
                     <div className="px-3 py-2 text-right text-sm font-semibold text-foreground tabular-nums">{n}</div>
                     <div className="px-3 py-2 text-right text-sm text-muted-foreground tabular-nums">{pct}%</div>
