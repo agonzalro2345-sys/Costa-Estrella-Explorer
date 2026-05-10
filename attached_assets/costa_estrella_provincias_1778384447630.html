@@ -1,0 +1,169 @@
+
+<h2 class="sr-only">Tabla interactiva de provincias y circunscripciones de Costa Estrella con población, senadores y representantes</h2>
+
+<style>
+  .ce-wrap { padding: 1rem 0; font-size: 14px; }
+  .ce-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 1.25rem; }
+  .ce-title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin: 0; }
+  .ce-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ce-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .ce-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+  .ce-card-label { font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px; }
+  .ce-card-val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin: 0; }
+  .tbl-wrap { overflow-x: auto; border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); }
+  table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  thead th { background: var(--color-background-secondary); font-weight: 500; font-size: 12px; color: var(--color-text-secondary); text-align: left; padding: 10px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); cursor: pointer; white-space: nowrap; user-select: none; }
+  thead th:hover { color: var(--color-text-primary); }
+  tbody tr { border-bottom: 0.5px solid var(--color-border-tertiary); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--color-background-secondary); }
+  tbody td { padding: 9px 12px; color: var(--color-text-primary); font-size: 13px; }
+  .td-right { text-align: right; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+  .badge-prov { background: #E6F1FB; color: #0C447C; }
+  .badge-dc { background: #EEEDFE; color: #3C3489; }
+  .badge-circ { background: #EAF3DE; color: #27500A; }
+  .badge-special { background: #FAEEDA; color: #633806; }
+  @media (prefers-color-scheme: dark) {
+    .badge-prov { background: #0C447C; color: #B5D4F4; }
+    .badge-dc { background: #3C3489; color: #CECBF6; }
+    .badge-circ { background: #27500A; color: #C0DD97; }
+    .badge-special { background: #633806; color: #FAC775; }
+  }
+  .bar-wrap { display: flex; align-items: center; gap: 6px; }
+  .bar-bg { flex: 1; height: 6px; background: var(--color-border-tertiary); border-radius: 3px; min-width: 50px; }
+  .bar-fill { height: 100%; border-radius: 3px; background: #378ADD; }
+  .tfoot-row td { font-weight: 500; background: var(--color-background-secondary); font-size: 13px; color: var(--color-text-primary); }
+  select { font-size: 13px; }
+</style>
+
+<div class="ce-wrap">
+  <div class="ce-header">
+    <p class="ce-title">Provincias y circunscripciones</p>
+    <div class="ce-controls">
+      <select id="filterType" onchange="render()">
+        <option value="all">Todas</option>
+        <option value="prov">Provincias</option>
+        <option value="dc">Distrito Capital</option>
+        <option value="circ">Circunscripciones</option>
+        <option value="special">Especiales</option>
+      </select>
+      <select id="sortCol" onchange="render()">
+        <option value="name">Ordenar: nombre</option>
+        <option value="pop">Ordenar: población</option>
+        <option value="sen">Ordenar: senadores</option>
+        <option value="rep">Ordenar: representantes</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="ce-cards">
+    <div class="ce-card"><p class="ce-card-label">Población total</p><p class="ce-card-val">42 907 018</p></div>
+    <div class="ce-card"><p class="ce-card-label">Escaños en el senado</p><p class="ce-card-val">100</p></div>
+    <div class="ce-card"><p class="ce-card-label">Escaños en cámara</p><p class="ce-card-val">255</p></div>
+    <div class="ce-card"><p class="ce-card-label">Entidades</p><p class="ce-card-val" id="c-ent">25</p></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th onclick="sortBy('name')">Provincia / Circunscripción ↕</th>
+          <th onclick="sortBy('cap')">Capital</th>
+          <th onclick="sortBy('type')">Tipo</th>
+          <th onclick="sortBy('pop')" class="td-right">Población ↕</th>
+          <th>Rel. población</th>
+          <th onclick="sortBy('sen')" class="td-right">Sen. ↕</th>
+          <th onclick="sortBy('rep')" class="td-right">Rep. ↕</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+      <tfoot><tr class="tfoot-row" id="tfoot"></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  {name:"Aucahue",cap:"Millaco",pop:294281,sen:3,rep:3,type:"prov"},
+  {name:"Asturias",cap:"Cabrera",pop:1212173,sen:3,rep:8,type:"prov"},
+  {name:"Barquitos",cap:"Arnás",pop:875245,sen:3,rep:6,type:"prov"},
+  {name:"Campofrío",cap:"Montserrat",pop:3512802,sen:3,rep:20,type:"prov"},
+  {name:"Córdoba",cap:"San Martín",pop:1618904,sen:3,rep:10,type:"prov"},
+  {name:"Dorado",cap:"Segovia",pop:890403,sen:3,rep:6,type:"prov"},
+  {name:"Epuquén",cap:"Talagapa",pop:691424,sen:3,rep:5,type:"prov"},
+  {name:"Fuenlabrada",cap:"Bielsa",pop:2019834,sen:3,rep:12,type:"prov"},
+  {name:"Gatos",cap:"Santiago de Vela",pop:1655249,sen:3,rep:10,type:"prov"},
+  {name:"Isla Azul",cap:"Porto",pop:1684204,sen:3,rep:10,type:"prov"},
+  {name:"Isla de David",cap:"Almagro",pop:5524421,sen:3,rep:30,type:"prov"},
+  {name:"Lombardía",cap:"Siena",pop:1241228,sen:3,rep:8,type:"prov"},
+  {name:"Malvinas e Islas del Atlántico Sur",cap:"Puerto Estrella",pop:189813,sen:3,rep:3,type:"prov"},
+  {name:"Monteverde",cap:"San Cristóbal",pop:1123501,sen:3,rep:8,type:"prov"},
+  {name:"Naranjal",cap:"Villanueva",pop:797839,sen:3,rep:6,type:"prov"},
+  {name:"Navarro",cap:"San Sebastián",pop:2554450,sen:3,rep:15,type:"prov"},
+  {name:"Potsdam",cap:"Alejandría",pop:4585981,sen:3,rep:25,type:"prov"},
+  {name:"Romana",cap:"Génova",pop:2045302,sen:3,rep:12,type:"prov"},
+  {name:"Rucanehuén",cap:"Pillán",pop:278837,sen:3,rep:3,type:"prov"},
+  {name:"Ventura",cap:"Bosconia",pop:1254223,sen:3,rep:8,type:"prov"},
+  {name:"Zarbravo",cap:"Arcaní",pop:281270,sen:3,rep:3,type:"prov"},
+  {name:"Reunión (Distrito Capital)",cap:"—",pop:6523221,sen:3,rep:35,type:"dc"},
+  {name:"Circunscripción nacional",cap:"—",pop:null,sen:33,rep:0,type:"circ"},
+  {name:"Pueblos autóctonos",cap:"—",pop:2052413,sen:0,rep:5,type:"special"},
+  {name:"Circunscripción internacional",cap:"—",pop:687308,sen:0,rep:3,type:"special"},
+  {name:"Oposición",cap:"—",pop:null,sen:1,rep:1,type:"special"},
+];
+
+const TYPE_LABEL = {prov:"Provincia", dc:"Distrito Capital", circ:"Circunscripción", special:"Especial"};
+const TYPE_BADGE = {prov:"badge-prov", dc:"badge-dc", circ:"badge-circ", special:"badge-special"};
+const MAX_POP = 6523221;
+
+let sortKey = "name", sortDir = 1;
+
+function sortBy(k) {
+  if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = 1; }
+  render();
+}
+
+function fmt(n) { return n == null ? "—" : n.toLocaleString("es-CO"); }
+
+function render() {
+  const fv = document.getElementById("filterType").value;
+  let rows = DATA.filter(d => fv === "all" || d.type === fv);
+  const sk = document.getElementById("sortCol").value || sortKey;
+
+  rows.sort((a,b) => {
+    let av = a[sk], bv = b[sk];
+    if (av == null) av = -Infinity; if (bv == null) bv = -Infinity;
+    if (typeof av === "string") return av.localeCompare(bv,"es") * sortDir;
+    return (av - bv) * sortDir;
+  });
+
+  document.getElementById("c-ent").textContent = rows.length;
+
+  const totalPop = rows.reduce((s,d) => s + (d.pop||0), 0);
+  const totalSen = rows.reduce((s,d) => s + d.sen, 0);
+  const totalRep = rows.reduce((s,d) => s + d.rep, 0);
+
+  document.getElementById("tbody").innerHTML = rows.map(d => {
+    const barW = d.pop ? Math.round(d.pop / MAX_POP * 100) : 0;
+    return `<tr>
+      <td style="font-weight:500">${d.name}</td>
+      <td style="color:var(--color-text-secondary)">${d.cap}</td>
+      <td><span class="badge ${TYPE_BADGE[d.type]}">${TYPE_LABEL[d.type]}</span></td>
+      <td class="td-right">${fmt(d.pop)}</td>
+      <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:${barW}%"></div></div></div></td>
+      <td class="td-right">${d.sen}</td>
+      <td class="td-right">${d.rep}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("tfoot").innerHTML = `
+    <td colspan="3">Totales (${rows.length} entidades)</td>
+    <td class="td-right">${fmt(totalPop)}</td>
+    <td></td>
+    <td class="td-right">${totalSen}</td>
+    <td class="td-right">${totalRep}</td>`;
+}
+
+render();
+</script>

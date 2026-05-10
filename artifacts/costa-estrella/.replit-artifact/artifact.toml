@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Costa Estrella — Estructura Institucional"
+version = "1.0.0"
+id = "artifacts/costa-estrella"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18720
+
+[services.development]
+run = "pnpm --filter @workspace/costa-estrella run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/costa-estrella", "run", "build" ]
+publicDir = "artifacts/costa-estrella/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18720"
+BASE_PATH = "/"

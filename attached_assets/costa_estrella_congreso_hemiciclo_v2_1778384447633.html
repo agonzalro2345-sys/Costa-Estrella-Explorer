@@ -1,0 +1,188 @@
+
+<h2 class="sr-only">Distribución de escaños del Congreso de Costa Estrella 2022-2026, hemiciclo interactivo ordenado de izquierda a derecha</h2>
+
+<style>
+  * { box-sizing: border-box; }
+  .wrap { padding: 1rem 0; font-size: 14px; }
+  .top-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .mc { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+  .mc-label { font-size: 11px; color: var(--color-text-secondary); margin: 0 0 2px; }
+  .mc-val { font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin: 0; }
+  .mc-sub { font-size: 11px; color: var(--color-text-secondary); margin: 2px 0 0; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.25rem; }
+  .tab { padding: 6px 16px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); font-size: 13px; cursor: pointer; background: transparent; color: var(--color-text-secondary); }
+  .tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; border-color: var(--color-border-primary); }
+  .hemi-wrap { display: flex; justify-content: center; margin-bottom: 0.5rem; }
+  .hemi-tooltip { font-size: 12px; color: var(--color-text-secondary); text-align: center; min-height: 18px; margin-bottom: 1.25rem; }
+  .party-list { display: flex; flex-direction: column; gap: 0; border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); overflow: hidden; }
+  .pl-header { display: grid; grid-template-columns: 2fr 3fr 80px 80px 80px; background: var(--color-background-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .pl-header span { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); padding: 8px 12px; }
+  .pl-row { display: grid; grid-template-columns: 2fr 3fr 80px 80px 80px; align-items: center; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .pl-row:last-child { border-bottom: none; }
+  .pl-row:hover { background: var(--color-background-secondary); }
+  .pl-bloque { padding: 8px 12px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .pl-name { padding: 8px 12px; }
+  .pl-pname { font-size: 13px; color: var(--color-text-primary); font-weight: 500; margin: 0; line-height: 1.3; }
+  .pl-sigla { font-size: 11px; color: var(--color-text-secondary); }
+  .pl-num-wrap { padding: 8px 12px; text-align: right; }
+  .section-sep { background: var(--color-background-secondary); padding: 5px 12px; font-size: 11px; font-weight: 500; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .bar-mini { height: 4px; border-radius: 2px; margin-top: 3px; }
+</style>
+
+<div class="wrap">
+  <div class="top-cards" id="cards"></div>
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('sen',this)">Senado (100)</button>
+    <button class="tab" onclick="setTab('cam',this)">Cámara (255)</button>
+  </div>
+  <div class="hemi-wrap">
+    <svg id="hemi" viewBox="0 0 500 270" width="100%" style="max-width:520px;" role="img" aria-label="Hemiciclo del Congreso de Costa Estrella ordenado de izquierda a derecha por posición ideológica"></svg>
+  </div>
+  <div class="hemi-tooltip" id="tooltip">Pasa el cursor sobre un escaño para ver el partido</div>
+  <div class="party-list" id="plist"></div>
+</div>
+
+<script>
+const PARTIES = [
+  {order:1,  bloque:"Oposición",     name:"Partido Comunista de Costa Estrella", sigla:"PCCE", sen:0,  cam:1,  color:"#b22222"},
+  {order:2,  bloque:"Gobierno",      name:"Alianza de Pueblos Autóctonos",        sigla:"APA",  sen:0,  cam:5,  color:"#9b3333"},
+  {order:3,  bloque:"Gobierno",      name:"Partido de los Trabajadores",           sigla:"PT",   sen:1,  cam:5,  color:"#000000"},
+  {order:4,  bloque:"Gobierno",      name:"Progresistas",                          sigla:"PRO",  sen:1,  cam:5,  color:"#870f57"},
+  {order:5,  bloque:"Gobierno",      name:"Partido Verde",                         sigla:"PV",   sen:13, cam:30, color:"#2ecc71"},
+  {order:6,  bloque:"Gobierno",      name:"Dignidad y Equidad",                    sigla:"D&E",  sen:0,  cam:1,  color:"#89279b"},
+  {order:7,  bloque:"Gobierno",      name:"Partido Social Demócrata",              sigla:"PSD",  sen:35, cam:55, color:"#ff0059"},
+  {order:8,  bloque:"Gobierno",      name:"Partido de la Esperanza",               sigla:"PE",   sen:6,  cam:24, color:"#76d7c4"},
+  {order:9,  bloque:"Independientes",name:"Partido de la Renovación Democrática",  sigla:"PRD",  sen:3,  cam:15, color:"#ffdd00"},
+  {order:10, bloque:"Independientes",name:"Partido Demócrata Cristiano",           sigla:"PDC",  sen:7,  cam:22, color:"#2d6b8b"},
+  {order:11, bloque:"Independientes",name:"Partido Liberal",                       sigla:"PL",   sen:10, cam:28, color:"#ff0318"},
+  {order:12, bloque:"Oposición",     name:"Partido Conservador",                   sigla:"PC",   sen:18, cam:30, color:"#193bc8"},
+  {order:13, bloque:"Oposición",     name:"Compromiso Ciudadano",                  sigla:"CC",   sen:3,  cam:16, color:"#0393f7"},
+  {order:14, bloque:"Oposición",     name:"Restauración Nacional",                 sigla:"RN",   sen:2,  cam:10, color:"#00205b"},
+  {order:15, bloque:"Oposición",     name:"Partido Nacional Libertario",           sigla:"PNL",  sen:1,  cam:6,  color:"#eedb33"},
+  {order:16, bloque:"Oposición",     name:"Fuerza y Libertad",                     sigla:"F&L",  sen:0,  cam:2,  color:"#441973"},
+];
+
+let tab = "sen";
+
+function bloqueStats(key) {
+  const total = key==="sen"?100:255;
+  return {
+    g: PARTIES.filter(p=>p.bloque==="Gobierno").reduce((s,p)=>s+p[key],0),
+    i: PARTIES.filter(p=>p.bloque==="Independientes").reduce((s,p)=>s+p[key],0),
+    o: PARTIES.filter(p=>p.bloque==="Oposición").reduce((s,p)=>s+p[key],0),
+    total
+  };
+}
+
+function renderCards() {
+  const s = bloqueStats("sen"), c = bloqueStats("cam");
+  document.getElementById("cards").innerHTML = `
+    <div class="mc"><p class="mc-label">Gobierno — senado</p><p class="mc-val">${s.g}</p><p class="mc-sub">${Math.round(s.g/s.total*100)}%</p></div>
+    <div class="mc"><p class="mc-label">Gobierno — cámara</p><p class="mc-val">${c.g}</p><p class="mc-sub">${Math.round(c.g/c.total*100)}%</p></div>
+    <div class="mc"><p class="mc-label">Independientes — senado</p><p class="mc-val">${s.i}</p><p class="mc-sub">${Math.round(s.i/s.total*100)}%</p></div>
+    <div class="mc"><p class="mc-label">Oposición — senado</p><p class="mc-val">${s.o}</p><p class="mc-sub">${Math.round(s.o/s.total*100)}%</p></div>
+  `;
+}
+
+function buildSeats(key) {
+  const seats = [];
+  const ordered = [...PARTIES].sort((a,b)=>a.order-b.order);
+  ordered.forEach(p => {
+    for(let i=0;i<p[key];i++) seats.push({color:p.color, sigla:p.sigla, name:p.name, bloque:p.bloque});
+  });
+  return seats;
+}
+
+function hemiLayout(n) {
+  const rows = [], cx=250, cy=258, r0=72, dr=30;
+  let remaining=n, rowIdx=0;
+  while(remaining>0){
+    const r=r0+rowIdx*dr;
+    const maxInRow=Math.floor(Math.PI*r/13);
+    const inRow=Math.min(maxInRow,remaining);
+    rows.push({r,count:inRow});
+    remaining-=inRow; rowIdx++;
+  }
+  const positions=[];
+  rows.forEach(row=>{
+    const step=Math.PI/(row.count+1);
+    for(let i=0;i<row.count;i++){
+      const angle=Math.PI-step*(i+1);
+      positions.push({x:cx+row.r*Math.cos(angle), y:cy-row.r*Math.sin(angle)});
+    }
+  });
+  return positions;
+}
+
+function renderHemi() {
+  const key = tab;
+  const seats = buildSeats(key);
+  const positions = hemiLayout(seats.length);
+  const svg = document.getElementById("hemi");
+  svg.innerHTML="";
+
+  const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+  line.setAttribute("x1","30"); line.setAttribute("y1","258");
+  line.setAttribute("x2","470"); line.setAttribute("y2","258");
+  line.setAttribute("stroke","#B4B2A9"); line.setAttribute("stroke-width","0.5");
+  svg.appendChild(line);
+
+  positions.forEach((pos,i)=>{
+    if(!seats[i]) return;
+    const c=document.createElementNS("http://www.w3.org/2000/svg","circle");
+    c.setAttribute("cx",pos.x.toFixed(1));
+    c.setAttribute("cy",pos.y.toFixed(1));
+    c.setAttribute("r","5");
+    c.setAttribute("fill",seats[i].color);
+    c.style.cursor="pointer";
+    c.addEventListener("mouseenter",()=>{
+      document.getElementById("tooltip").textContent=`${seats[i].name} (${seats[i].sigla}) · ${seats[i].bloque}`;
+    });
+    c.addEventListener("mouseleave",()=>{
+      document.getElementById("tooltip").textContent="Pasa el cursor sobre un escaño para ver el partido";
+    });
+    svg.appendChild(c);
+  });
+
+  const txt = document.createElementNS("http://www.w3.org/2000/svg","text");
+  txt.setAttribute("x","250"); txt.setAttribute("y","256");
+  txt.setAttribute("text-anchor","middle"); txt.setAttribute("font-size","12");
+  txt.setAttribute("fill","#888780");
+  txt.textContent=seats.length+" escaños";
+  svg.appendChild(txt);
+}
+
+function renderList() {
+  const key = tab;
+  const total = key==="sen"?100:255;
+  const bloques = ["Gobierno","Independientes","Oposición"];
+  let html=`<div class="pl-header"><span>Bloque</span><span>Partido</span><span style="text-align:right">Escaños</span><span style="text-align:right">%</span><span></span></div>`;
+  bloques.forEach(bl=>{
+    const rows = [...PARTIES].sort((a,b)=>a.order-b.order).filter(p=>p.bloque===bl && p[key]>0);
+    if(!rows.length) return;
+    const btotal = rows.reduce((s,p)=>s+p[key],0);
+    html+=`<div class="section-sep">${bl} · ${btotal} escaños (${Math.round(btotal/total*100)}%)</div>`;
+    rows.forEach(p=>{
+      const pct=Math.round(p[key]/total*100);
+      html+=`<div class="pl-row">
+        <div class="pl-bloque"><span class="dot" style="background:${p.color}"></span><span style="color:var(--color-text-secondary);font-size:12px">${p.bloque}</span></div>
+        <div class="pl-name"><p class="pl-pname">${p.name}</p><span class="pl-sigla">${p.sigla}</span></div>
+        <div class="pl-num-wrap"><span style="font-size:13px;font-weight:500;color:var(--color-text-primary)">${p[key]}</span></div>
+        <div class="pl-num-wrap"><span style="font-size:13px;color:var(--color-text-secondary)">${pct}%</span></div>
+        <div style="padding:8px 12px"><div class="bar-mini" style="background:${p.color};width:${Math.max(pct*1.8,4)}px;max-width:60px"></div></div>
+      </div>`;
+    });
+  });
+  document.getElementById("plist").innerHTML=html;
+}
+
+function setTab(t, el) {
+  tab=t;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  renderHemi(); renderList();
+}
+
+renderCards(); renderHemi(); renderList();
+</script>

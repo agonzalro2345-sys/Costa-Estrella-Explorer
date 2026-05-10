@@ -1,0 +1,205 @@
+
+<h2 class="sr-only">Distribución de escaños del Congreso de Costa Estrella por circunscripción y partido, 2022-2026</h2>
+<style>
+*{box-sizing:border-box;}
+.w{padding:1rem 0;font-size:14px;}
+.tabs{display:flex;gap:6px;margin-bottom:1.25rem;flex-wrap:wrap;}
+.tab{padding:6px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:13px;cursor:pointer;background:transparent;color:var(--color-text-secondary);}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;border-color:var(--color-border-primary);}
+.search-row{display:flex;gap:8px;margin-bottom:1rem;align-items:center;}
+.search-row input{flex:1;font-size:13px;}
+.tbl-wrap{overflow-x:auto;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(--color-background-secondary);font-weight:500;font-size:11px;color:var(--color-text-secondary);text-align:left;padding:8px 10px;border-bottom:0.5px solid var(--color-border-tertiary);white-space:nowrap;cursor:pointer;user-select:none;}
+thead th:hover{color:var(--color-text-primary);}
+tbody tr{border-bottom:0.5px solid var(--color-border-tertiary);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--color-background-secondary);}
+tbody td{padding:7px 10px;color:var(--color-text-primary);vertical-align:middle;}
+.circ-name{font-weight:500;font-size:13px;white-space:nowrap;}
+.circ-type{font-size:11px;color:var(--color-text-secondary);}
+.seats-cell{display:flex;flex-wrap:wrap;gap:3px;min-width:120px;}
+.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:500;white-space:nowrap;}
+.total-badge{font-size:12px;font-weight:500;color:var(--color-text-primary);white-space:nowrap;}
+.sep-row td{background:var(--color-background-secondary);font-size:11px;font-weight:500;color:var(--color-text-secondary);padding:5px 10px;}
+.bloque-bar{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:1px;min-width:80px;}
+</style>
+
+<div class="w">
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('sen',this)">Senado</button>
+    <button class="tab" onclick="setTab('cam',this)">Cámara</button>
+  </div>
+  <div class="search-row">
+    <input type="text" id="search" placeholder="Buscar circunscripción o partido..." oninput="render()">
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('name')">Circunscripción ↕</th>
+          <th onclick="sortBy('total')">Total ↕</th>
+          <th>Distribución</th>
+          <th>Bloques</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const COLORS = {
+  PCCE:"#b22222",APA:"#9b3333",PT:"#000000",PRO:"#870f57",PV:"#2ecc71",
+  "D&E":"#89279b",PSD:"#ff0059",PE:"#76d7c4",PRD:"#ffdd00",PDC:"#2d6b8b",
+  PL:"#ff0318",PC:"#193bc8",CC:"#0393f7",RN:"#00205b",PNL:"#eedb33","F&L":"#441973"
+};
+const BLOQUE = {
+  PCCE:"Oposición",APA:"Gobierno",PT:"Gobierno",PRO:"Gobierno",PV:"Gobierno",
+  "D&E":"Gobierno",PSD:"Gobierno",PE:"Gobierno",PRD:"Independientes",PDC:"Independientes",
+  PL:"Independientes",PC:"Oposición",CC:"Oposición",RN:"Oposición",PNL:"Oposición","F&L":"Oposición"
+};
+const BCOLORS = {Gobierno:"#ff0059",Independientes:"#ffdd00",Oposición:"#193bc8"};
+
+const RAW = {
+  sen: [
+    {name:"Circunscripción nacional", type:"Nacional", seats:{PSD:6,PC:4,PV:4,PL:4,PE:4,PDC:3,CC:2,PRD:2,RN:2,PNL:1,PRO:1}},
+    {name:"Aucahue", type:"Provincia", seats:{PSD:2,PV:1}},
+    {name:"Asturias", type:"Provincia", seats:{PSD:2,PC:1}},
+    {name:"Barquitos", type:"Provincia", seats:{PV:2,PDC:1}},
+    {name:"Campofrío", type:"Provincia", seats:{PC:2,PDC:1}},
+    {name:"Córdoba", type:"Provincia", seats:{PC:2,PL:1}},
+    {name:"Dorado", type:"Provincia", seats:{PSD:2,PV:1}},
+    {name:"Epuquén", type:"Provincia", seats:{PSD:2,PDC:1}},
+    {name:"Fuenlabrada", type:"Provincia", seats:{PSD:2,PC:1}},
+    {name:"Gatos", type:"Provincia", seats:{PSD:2,PL:1}},
+    {name:"Isla Azul", type:"Provincia", seats:{PSD:2,PE:1}},
+    {name:"Isla de David", type:"Provincia", seats:{PSD:2,PE:1}},
+    {name:"Lombardía", type:"Provincia", seats:{PSD:2,CC:1}},
+    {name:"Malvinas", type:"Provincia", seats:{PV:2,PL:1}},
+    {name:"Monteverde", type:"Provincia", seats:{PSD:2,PC:1}},
+    {name:"Naranjal", type:"Provincia", seats:{PC:2,PL:1}},
+    {name:"Navarro", type:"Provincia", seats:{PC:2,PL:1}},
+    {name:"Potsdam", type:"Provincia", seats:{PSD:2,PL:1}},
+    {name:"Reunión", type:"Distrito Capital", seats:{PSD:2,PRD:1}},
+    {name:"Romana", type:"Provincia", seats:{PV:2,PSD:1}},
+    {name:"Rucanehuén", type:"Provincia", seats:{PC:2,PV:1}},
+    {name:"Ventura", type:"Provincia", seats:{PSD:2,PDC:1}},
+    {name:"Zarbravo", type:"Provincia", seats:{PSD:2,PT:1}},
+    {name:"Circ. de Oposición", type:"Especial", seats:{PC:1}},
+  ],
+  cam: [
+    {name:"Aucahue", type:"Provincia", seats:{PSD:2,PV:1}},
+    {name:"Asturias", type:"Provincia", seats:{PSD:2,PC:1,PE:1,PV:1,PDC:1,PL:1,PRD:1}},
+    {name:"Barquitos", type:"Provincia", seats:{PV:1,PDC:1,PC:1,PSD:1,RN:1,PL:1}},
+    {name:"Campofrío", type:"Provincia", seats:{PC:4,PDC:2,CC:2,PV:2,PSD:2,PL:2,RN:2,PE:2,PRD:1,PNL:1}},
+    {name:"Córdoba", type:"Provincia", seats:{PC:2,PL:2,CC:1,PDC:1,PE:1,PNL:1,PSD:1,PV:1}},
+    {name:"Dorado", type:"Provincia", seats:{PSD:2,PV:2,PC:1,PDC:1}},
+    {name:"Epuquén", type:"Provincia", seats:{PSD:2,PDC:1,PC:1,PV:1}},
+    {name:"Fuenlabrada", type:"Provincia", seats:{PSD:3,PC:2,PV:1,PDC:1,PE:1,PL:1,PRD:1,RN:1,PRO:1}},
+    {name:"Gatos", type:"Provincia", seats:{PSD:2,PL:1,PV:1,PDC:1,PC:1,PE:1,CC:1,PRD:1,RN:1}},
+    {name:"Isla Azul", type:"Provincia", seats:{PSD:2,PE:2,PV:1,PC:1,PL:1,PDC:1,CC:1,PRD:1}},
+    {name:"Isla de David", type:"Provincia", seats:{PSD:5,PE:5,PL:3,PC:2,PDC:2,PV:2,PRD:2,PT:2,CC:1,PNL:1,RN:1,PRO:1,"F&L":1,"D&E":1,PCCE:1}},
+    {name:"Lombardía", type:"Provincia", seats:{PSD:3,CC:2,PC:1,PE:1,PL:1}},
+    {name:"Malvinas", type:"Provincia", seats:{PV:1,PL:1,PSD:1}},
+    {name:"Monteverde", type:"Provincia", seats:{PSD:3,PC:1,CC:1,PV:1,PL:1,PDC:1}},
+    {name:"Naranjal", type:"Provincia", seats:{PC:1,PL:1,PDC:1,PSD:1,PV:1,CC:1}},
+    {name:"Navarro", type:"Provincia", seats:{PC:2,PL:2,CC:2,PE:2,RN:1,PSD:1,PNL:1,PDC:1,"F&L":1,PRD:1,PV:1}},
+    {name:"Potsdam", type:"Provincia", seats:{PSD:7,PL:4,PV:3,PE:2,PDC:2,PC:1,PRD:1,PNL:1,PRO:1,CC:1,RN:1,PT:1}},
+    {name:"Reunión", type:"Distrito Capital", seats:{PSD:7,PRD:5,PC:4,PV:4,PE:4,PL:3,PDC:2,PRO:2,CC:1,PNL:1,RN:1,PT:1}},
+    {name:"Romana", type:"Provincia", seats:{PV:3,PSD:2,PDC:2,PC:1,PL:1,CC:1,PE:1,RN:1}},
+    {name:"Rucanehuén", type:"Provincia", seats:{PC:1,PV:1,PSD:1}},
+    {name:"Ventura", type:"Provincia", seats:{PSD:2,PDC:1,PC:1,PL:1,PE:1,PV:1,PRD:1}},
+    {name:"Zarbravo", type:"Provincia", seats:{PSD:2,PT:1}},
+    {name:"Circ. Indígena", type:"Especial", seats:{APA:5}},
+    {name:"Circ. Internacional", type:"Especial", seats:{PSD:1,PC:1,PL:1}},
+    {name:"Circ. de Oposición", type:"Especial", seats:{CC:1}},
+  ]
+};
+
+function contrastText(hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return (r*299+g*587+b*114)/1000>128?"#000":"#fff";
+}
+
+let tab="sen", sortKey="name", sortDir=1;
+
+function sortBy(k){
+  if(sortKey===k) sortDir*=-1; else {sortKey=k;sortDir=1;}
+  render();
+}
+
+function render(){
+  const q=(document.getElementById("search").value||"").toLowerCase();
+  let rows=[...RAW[tab]].filter(r=>{
+    if(!q) return true;
+    if(r.name.toLowerCase().includes(q)) return true;
+    return Object.keys(r.seats).some(p=>p.toLowerCase().includes(q));
+  });
+
+  rows.sort((a,b)=>{
+    if(sortKey==="total"){
+      const ta=Object.values(a.seats).reduce((s,v)=>s+v,0);
+      const tb=Object.values(b.seats).reduce((s,v)=>s+v,0);
+      return (ta-tb)*sortDir;
+    }
+    return a.name.localeCompare(b.name,"es")*sortDir;
+  });
+
+  const tbody=document.getElementById("tbody");
+  let html="";
+  const types=["Nacional","Distrito Capital","Provincia","Especial"];
+  const typeLabel={Nacional:"Circunscripción nacional",Provincia:"Provincias","Distrito Capital":"Distrito Capital",Especial:"Circunscripciones especiales"};
+
+  if(!q && sortKey==="name"){
+    types.forEach(type=>{
+      const group=rows.filter(r=>r.type===type);
+      if(!group.length) return;
+      html+=`<tr class="sep-row"><td colspan="4">${typeLabel[type]}</td></tr>`;
+      group.forEach(r=>html+=rowHtml(r));
+    });
+  } else {
+    rows.forEach(r=>html+=rowHtml(r));
+  }
+  tbody.innerHTML=html;
+}
+
+function rowHtml(r){
+  const total=Object.values(r.seats).reduce((s,v)=>s+v,0);
+  const order=["PCCE","APA","PT","PRO","PV","D&E","PSD","PE","PRD","PDC","PL","PC","CC","RN","PNL","F&L"];
+  const sorted=Object.entries(r.seats).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+
+  const pills=sorted.map(([p,n])=>{
+    const bg=COLORS[p]||"#888";
+    const fg=contrastText(bg);
+    return `<span class="pill" style="background:${bg};color:${fg}">${p} ${n}</span>`;
+  }).join("");
+
+  const bGov=sorted.filter(([p])=>BLOQUE[p]==="Gobierno").reduce((s,[,n])=>s+n,0);
+  const bInd=sorted.filter(([p])=>BLOQUE[p]==="Independientes").reduce((s,[,n])=>s+n,0);
+  const bOpo=sorted.filter(([p])=>BLOQUE[p]==="Oposición").reduce((s,[,n])=>s+n,0);
+
+  const barSegs=[
+    {b:"Gobierno",n:bGov},{b:"Independientes",n:bInd},{b:"Oposición",n:bOpo}
+  ].filter(x=>x.n>0).map(x=>`<div style="flex:${x.n};background:${BCOLORS[x.b]};height:6px;"></div>`).join("");
+
+  return `<tr>
+    <td>
+      <div class="circ-name">${r.name}</div>
+      <div class="circ-type">${r.type}</div>
+    </td>
+    <td><span class="total-badge">${total}</span></td>
+    <td><div class="seats-cell">${pills}</div></td>
+    <td><div class="bloque-bar" style="gap:1px">${barSegs}</div><div style="font-size:10px;color:var(--color-text-secondary);margin-top:3px">${bGov>0?`G:${bGov} `:""}${bInd>0?`I:${bInd} `:""}${bOpo>0?`O:${bOpo}`:""}</div></td>
+  </tr>`;
+}
+
+function setTab(t,el){
+  tab=t; sortKey="name"; sortDir=1;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  render();
+}
+
+render();
+</script>

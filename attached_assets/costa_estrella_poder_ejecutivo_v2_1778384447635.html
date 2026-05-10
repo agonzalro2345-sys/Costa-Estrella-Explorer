@@ -1,0 +1,236 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.w{padding:1rem 0;font-size:14px;}
+.tabs{display:flex;gap:6px;margin-bottom:1.25rem;flex-wrap:wrap;}
+.tab{padding:6px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:13px;cursor:pointer;background:transparent;color:var(--color-text-secondary);}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;border-color:var(--color-border-primary);}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1.5rem;}
+.card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;}
+.card-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:3px;}
+.card-val{font-size:20px;font-weight:500;color:var(--color-text-primary);}
+.card-sub{font-size:11px;color:var(--color-text-secondary);margin-top:2px;}
+.bar-section{margin-bottom:1.5rem;}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.bar-sigla{width:36px;font-size:12px;font-weight:500;color:var(--color-text-primary);flex-shrink:0;}
+.bar-bg{flex:1;height:18px;background:var(--color-background-secondary);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:500;}
+.bar-count{font-size:12px;color:var(--color-text-secondary);width:24px;text-align:right;flex-shrink:0;}
+.org-wrap{display:flex;flex-direction:column;gap:2px;}
+.org-level0{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 14px;display:flex;align-items:center;gap:10px;border-left:4px solid #ff0059;margin-bottom:4px;}
+.org-level1{border-radius:var(--border-radius-md);padding:8px 12px;display:flex;align-items:center;gap:8px;border-left:3px solid;margin-bottom:2px;background:var(--color-background-secondary);}
+.org-level2{border-radius:var(--border-radius-md);padding:6px 12px 6px 28px;display:flex;align-items:center;gap:8px;border-left:2px solid;margin-bottom:1px;}
+.org-name{font-size:13px;font-weight:500;color:var(--color-text-primary);}
+.org-role{font-size:11px;color:var(--color-text-secondary);}
+.org-party{font-size:11px;font-weight:500;padding:2px 7px;border-radius:99px;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.collapse-btn{margin-left:auto;font-size:11px;color:var(--color-text-secondary);cursor:pointer;background:none;border:none;padding:2px 6px;border-radius:4px;}
+.collapse-btn:hover{background:var(--color-border-tertiary);}
+.children{margin-left:16px;}
+.search-row{display:flex;gap:8px;margin-bottom:1rem;}
+.search-row input{flex:1;font-size:13px;}
+</style>
+
+<div class="w">
+<div class="tabs">
+  <button class="tab active" onclick="setTab('org',this)">Organigrama</button>
+  <button class="tab" onclick="setTab('dist',this)">Distribución por partido</button>
+</div>
+<div id="pane-org">
+  <div class="search-row">
+    <input type="text" id="org-search" placeholder="Buscar persona, cargo o partido..." oninput="renderOrg()">
+  </div>
+  <div class="org-wrap" id="org-wrap"></div>
+</div>
+<div id="pane-dist" style="display:none">
+  <div class="cards" id="dist-cards"></div>
+  <div class="bar-section" id="dist-bars"></div>
+</div>
+</div>
+
+<script>
+const COLORS={PSD:"#ff0059",PV:"#2ecc71",PE:"#76d7c4",PRO:"#870f57",PT:"#000000",APA:"#9b3333","D&E":"#89279b",PRD:"#ffdd00",PDC:"#2d6b8b",PL:"#ff0318",PC:"#193bc8",CC:"#0393f7",RN:"#00205b",PNL:"#eedb33","F&L":"#441973","Ind.":"#888780"};
+function ct(hex){if(!hex||hex==="#000000")return"#fff";const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return(r*299+g*587+b*114)/1000>145?"#000":"#fff";}
+
+const DATA=[
+  {level:0,role:"Presidente de la República",name:"Tomás León Rosenbauer",party:"PSD",id:"pres",children:[
+    {level:0,role:"Vicepresidente de la República",name:"Julieta Kravitz de la Hoz",party:"PSD",id:"vp"},
+    {level:1,role:"Jefatura del Gabinete de Ministros",name:"Adriana Lucía Silva",party:"PSD",id:"jgm",children:[
+      {level:2,role:"Sec. Legal y Técnica del Gobierno Federal",name:"Damián Moretti",party:"PSD"},
+      {level:2,role:"Sec. de Coordinación Interministerial",name:"Sabrina García",party:"PSD"},
+      {level:2,role:"Sec. de Relaciones Parlamentarias e Institucionales",name:"Natalia González",party:"PSD"},
+      {level:2,role:"Sec. para la Articulación Federal",name:"Tatiana Kovac",party:"PSD"},
+      {level:2,role:"Sec. de Planeación y Asuntos Estratégicos",name:"Emiliano Caferatta",party:"PSD"},
+      {level:2,role:"Sec. de la Función Pública",name:"Joaquín Martínez",party:"PSD"},
+      {level:2,role:"Sec. de Comunicaciones y Prensa",name:"Olivia Visconti",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio del Interior",name:"Martín Rochester",party:"PSD",id:"mint",children:[
+      {level:2,role:"Viceministerio del Interior",name:"María Florencia Platz",party:"PSD"},
+      {level:2,role:"Viceministerio de Seguridad Pública",name:"Álvaro Montenegro",party:"PE"},
+    ]},
+    {level:1,role:"Ministerio de Relaciones Exteriores",name:"Johanna Hoffman",party:"PV",id:"mrex",children:[
+      {level:2,role:"Viceministerio de Política Exterior y Cooperación Int.",name:"Marcela Lehmann",party:"PV"},
+      {level:2,role:"Viceministerio de Relaciones Económicas Internacionales",name:"Santiago Santoro",party:"PSD"},
+      {level:2,role:"Viceministerio de Asuntos Multilaterales y UL",name:"Javier Vásquez",party:"PV"},
+    ]},
+    {level:1,role:"Ministerio de Economía",name:"Rodrigo Schmidt",party:"PSD",id:"meco",children:[
+      {level:2,role:"Viceministerio de Política Económica",name:"Romina Rivadavia",party:"PSD"},
+      {level:2,role:"Viceministerio de Hacienda y Finanzas",name:"Hernán Bellini",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio de Defensa",name:"Amelia Prado",party:"PSD",id:"mdef",children:[
+      {level:2,role:"Viceministerio de Defensa Nacional",name:"Hugo Andrade",party:"PE"},
+      {level:2,role:"Viceministerio de Asuntos Militares y Estrategia",name:"María Emma Montero",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio de Justicia y DDHH",name:"José Domingo Soleri",party:"PE",id:"mjus",children:[
+      {level:2,role:"Viceministerio de Justicia",name:"Patricia Ávila",party:"PSD"},
+      {level:2,role:"Viceministerio de Derechos Humanos",name:"Sergio Estévez",party:"PRO"},
+    ]},
+    {level:1,role:"Ministerio de Educación",name:"Angélica Bianchi",party:"PSD",id:"medu",children:[
+      {level:2,role:"Viceministerio de Educación General",name:"Cecilia Estrada",party:"PV"},
+      {level:2,role:"Viceministerio de Educación Superior",name:"Luciana Becker",party:"PSD"},
+      {level:2,role:"Viceministerio de Recreación y Deporte",name:"Fabián Klarsfeld",party:"PV"},
+    ]},
+    {level:1,role:"Ministerio de Salud",name:"Olaf Schubert",party:"PE",id:"msal",children:[
+      {level:2,role:"Viceministerio de Sanidad Pública",name:"Federico Erhard",party:"PV"},
+      {level:2,role:"Viceministerio de Prestación de Servicios de Salud",name:"Agustina Kalmanovitz",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio de Trabajo y Previsión Social",name:"María Helena Vásquez",party:"PT",id:"mtra",children:[
+      {level:2,role:"Viceministerio de Fomento del Empleo",name:"Lautaro Ponce",party:"PE"},
+      {level:2,role:"Viceministerio de Derechos Laborales",name:"Gabriela Scalfaro",party:"PT"},
+      {level:2,role:"Viceministerio de Previsión Social",name:"Juan Esteban Asensio",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio de Energía",name:"París Pellegrini",party:"PE",id:"men",children:[
+      {level:2,role:"Viceministerio de Recursos Energéticos y Minas",name:"Félix Matarella",party:"PE"},
+      {level:2,role:"Viceministerio de Transición Energética",name:"Fernanda Hartfield",party:"PV"},
+    ]},
+    {level:1,role:"Ministerio de Ambiente y Desarrollo Sostenible",name:"Ema Nakamura",party:"PV",id:"mamb",children:[
+      {level:2,role:"Viceministerio de Gestión Ambiental y CC",name:"Karina Haddad",party:"PV"},
+      {level:2,role:"Viceministerio de Biodiversidad y Recursos Hídricos",name:"María Cristina Ovalle",party:"PV"},
+      {level:2,role:"Viceministerio de Evaluación Ambiental",name:"Facundo Zapata",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio de Agricultura, Alimentación y Des. Rural",name:"Ana Carolina D'Agostino",party:"PV",id:"magr",children:[
+      {level:2,role:"Viceministerio de Producción Agropecuaria y Pesca",name:"Jorge Quiroga",party:"PV"},
+      {level:2,role:"Viceministerio de Seguridad Alimentaria",name:"Nancy Becerra",party:"PE"},
+      {level:2,role:"Viceministerio de Desarrollo Rural",name:"Raúl Aldenauer",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio de Desarrollo Productivo y Turismo",name:"José Barbieri",party:"PSD",id:"mpro",children:[
+      {level:2,role:"Viceministerio de Comercio Exterior",name:"Lorena Steinmeier",party:"PSD"},
+      {level:2,role:"Viceministerio de Desarrollo Empresarial",name:"Viviana Carignano",party:"PE"},
+      {level:2,role:"Viceministerio de Turismo",name:"Diego Guzmán",party:"PV"},
+    ]},
+    {level:1,role:"Ministerio de Infraestructura y Obras Públicas",name:"Greta Schulz",party:"PSD",id:"minf",children:[
+      {level:2,role:"Viceministerio de Infraestructura y Obras Públicas",name:"José Luis Álvarez",party:"PSD"},
+      {level:2,role:"Viceministerio de Transporte y Logística",name:"Mónica Mahler",party:"PE"},
+    ]},
+    {level:1,role:"Ministerio de Vivienda, Urbanismo y Territorio",name:"Mauricio Gutiérrez",party:"PV",id:"mviv",children:[
+      {level:2,role:"Viceministerio de Vivienda y Hábitat",name:"Claudia Renzi",party:"PSD"},
+      {level:2,role:"Viceministerio de Urbanismo y Ordenamiento Territorial",name:"Agustín Medina",party:"PV"},
+      {level:2,role:"Viceministerio de Saneamiento y Servicios Básicos",name:"Juan Esteban D'Alema",party:"PE"},
+    ]},
+    {level:1,role:"Ministerio de Ciencia, Tecnologías e Innovación",name:"Klaus Rivas",party:"PRO",id:"mcie",children:[
+      {level:2,role:"Viceministerio de Investigación Científica",name:"Rocío Perdomo",party:"PSD"},
+      {level:2,role:"Viceministerio de Desarrollo Tecnológico e Innovación",name:"Bernardo Aponte",party:"PE"},
+      {level:2,role:"Viceministerio de Conectividad y Transformación Digital",name:"Julieta Salvini",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio de Cultura, Artes y Patrimonio",name:"Elisa Lafquén",party:"APA",id:"mcul",children:[
+      {level:2,role:"Viceministerio de Fomento a las Artes",name:"Antonela Giordano",party:"PE"},
+      {level:2,role:"Viceministerio de Patrimonio Cultural y Memoria",name:"Cristian Gauck",party:"PSD"},
+    ]},
+    {level:1,role:"Ministerio de Igualdad y Equidad",name:"Victoria Passolini",party:"PSD",id:"migu",children:[
+      {level:2,role:"Viceministerio de Superación de la Pobreza",name:"Verónica Moreau",party:"PSD"},
+      {level:2,role:"Viceministerio de Pueblos Indígenas y Campesinos",name:"Héctor Yaupe",party:"APA"},
+      {level:2,role:"Viceministerio de Igualdad de Género y Diversidades",name:"Bianca Caruso",party:"D&E"},
+    ]},
+    {level:1,role:"Secretaría General de la Presidencia",name:"María Clara Moreno",party:"PSD",id:"sgp",children:[
+      {level:2,role:"Jefatura del Despacho Presidencial",name:"Francisca Manzoni",party:"PSD"},
+      {level:2,role:"Secretaría Jurídica de la Presidencia",name:"Felipe López",party:"PSD"},
+      {level:2,role:"Vocería Presidencial",name:"María Claudia Frodizi",party:"PSD"},
+    ]},
+    {level:1,role:"Secretaría de Transparencia e Integridad Pública",name:"Ángela Monticello",party:"PE",id:"stp",children:[
+      {level:2,role:"Sec. Anticorrupción y Vigilancia de la Integridad",name:"Carlos Eduardo Montoya",party:"Ind."},
+      {level:2,role:"Secretaría de Transparencia",name:"Amanda Rojas",party:"PSD"},
+    ]},
+    {level:1,role:"Secretaría de Inteligencia del Estado",name:"Agusto Schäefer",party:"PSD",id:"sie"},
+  ]},
+];
+
+function flatten(nodes,acc=[]){nodes.forEach(n=>{acc.push(n);if(n.children)flatten(n.children,acc);});return acc;}
+const ALL=flatten(DATA);
+
+function partyCounts(){const c={};ALL.forEach(n=>{const p=n.party||"Ind.";c[p]=(c[p]||0)+1;});return c;}
+
+let collapsed={};
+function toggleCollapse(id){collapsed[id]=!collapsed[id];renderOrg();}
+
+function renderOrg(){
+  const q=(document.getElementById("org-search").value||"").toLowerCase();
+  document.getElementById("org-wrap").innerHTML=renderNodes(DATA,q);
+}
+
+function matchesSearch(node,q){
+  if(!q)return true;
+  if((node.name||"").toLowerCase().includes(q))return true;
+  if((node.role||"").toLowerCase().includes(q))return true;
+  if((node.party||"").toLowerCase().includes(q))return true;
+  if(node.children&&node.children.some(c=>matchesSearch(c,q)))return true;
+  return false;
+}
+
+function renderNodes(nodes,q){
+  return nodes.filter(n=>matchesSearch(n,q)).map(n=>{
+    const bg=COLORS[n.party]||"#888780";
+    const fg=ct(bg);
+    const hasChildren=n.children&&n.children.length>0;
+    const isCollapsed=collapsed[n.id];
+    const cls=n.level===0?"org-level0":n.level===1?"org-level1":"org-level2";
+    let html=`<div class="${cls}" style="border-left-color:${bg}">
+      <span class="dot" style="background:${bg}"></span>
+      <div style="flex:1;min-width:0">
+        <div class="org-name">${n.name}</div>
+        <div class="org-role">${n.role}</div>
+      </div>
+      <span class="org-party" style="background:${bg};color:${fg}">${n.party}</span>
+      ${hasChildren&&n.id?`<button class="collapse-btn" onclick="toggleCollapse('${n.id}')">${isCollapsed?"▶":"▼"}</button>`:""}
+    </div>`;
+    if(hasChildren&&!isCollapsed)html+=`<div class="children">${renderNodes(n.children,q)}</div>`;
+    return html;
+  }).join("");
+}
+
+function renderDist(){
+  const counts=partyCounts();
+  const total=Object.values(counts).reduce((s,v)=>s+v,0);
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const maxV=sorted[0][1];
+  const gov=["PSD","PV","PE","PRO","PT","APA","D&E"];
+  const gTotal=gov.reduce((s,p)=>s+(counts[p]||0),0);
+  const iTotal=(counts["Ind."]||0);
+  const ext=total-gTotal-iTotal;
+  document.getElementById("dist-cards").innerHTML=`
+    <div class="card"><div class="card-label">Total cargos</div><div class="card-val">${total}</div></div>
+    <div class="card"><div class="card-label">Bloque Gobierno</div><div class="card-val">${gTotal}</div><div class="card-sub">${Math.round(gTotal/total*100)}%</div></div>
+    <div class="card"><div class="card-label">Independientes</div><div class="card-val">${iTotal}</div><div class="card-sub">${Math.round(iTotal/total*100)}%</div></div>
+    <div class="card"><div class="card-label">Partidos externos</div><div class="card-val">${ext}</div><div class="card-sub">${Math.round(ext/total*100)}%</div></div>
+  `;
+  document.getElementById("dist-bars").innerHTML=sorted.map(([p,n])=>{
+    const bg=COLORS[p]||"#888780";
+    const fg=ct(bg);
+    const w=Math.round(n/maxV*100);
+    return `<div class="bar-row">
+      <span class="bar-sigla">${p}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${w}%;background:${bg};color:${fg}">${n>2?n:""}</div></div>
+      <span class="bar-count">${n}</span>
+    </div>`;
+  }).join("");
+}
+
+function setTab(t,el){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("pane-org").style.display=t==="org"?"block":"none";
+  document.getElementById("pane-dist").style.display=t==="dist"?"block":"none";
+  if(t==="dist")renderDist();
+}
+
+renderOrg();
+</script>
