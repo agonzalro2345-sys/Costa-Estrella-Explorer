@@ -1,0 +1,244 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.w{padding:1rem 0;font-size:14px;}
+.tabs{display:flex;gap:6px;margin-bottom:1.25rem;flex-wrap:wrap;}
+.tab{padding:6px 14px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);font-size:13px;cursor:pointer;background:transparent;color:var(--color-text-secondary);}
+.tab.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;border-color:var(--color-border-primary);}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:1.25rem;}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.6rem .9rem;}
+.stat-label{font-size:10px;color:var(--color-text-secondary);margin-bottom:2px;}
+.stat-val{font-size:18px;font-weight:500;color:var(--color-text-primary);}
+.stat-sub{font-size:10px;color:var(--color-text-secondary);}
+.hemi-wrap{display:flex;justify-content:center;margin-bottom:.5rem;}
+.tooltip-bar{font-size:12px;color:var(--color-text-secondary);text-align:center;min-height:32px;margin-bottom:1rem;line-height:1.5;}
+.legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--color-text-secondary);}
+.leg-dot{width:8px;height:8px;border-radius:50%;}
+</style>
+
+<div class="w">
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('sen',this)">Senado (100)</button>
+    <button class="tab" onclick="setTab('cam',this)">Cámara de Representantes (255)</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="hemi-wrap">
+    <svg id="hemi" viewBox="0 0 600 340" width="100%" style="max-width:640px;" role="img"></svg>
+  </div>
+  <div class="tooltip-bar" id="tooltip">Pasa el cursor sobre un escaño o la mesa directiva para ver información</div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<script>
+const COLORS={PSD:"#ff0059",PV:"#2ecc71",PE:"#76d7c4",PRO:"#870f57",PT:"#000000",APA:"#9b3333","D&E":"#89279b",PRD:"#ffdd00",PDC:"#2d6b8b",PL:"#ff0318",PC:"#193bc8",CC:"#0393f7",RN:"#00205b",PNL:"#eedb33","F&L":"#441973",PCCE:"#b22222"};
+const BLOQUE={PSD:"Gobierno",PV:"Gobierno",PE:"Gobierno",PRO:"Gobierno",PT:"Gobierno",APA:"Gobierno","D&E":"Gobierno",PRD:"Independientes",PDC:"Independientes",PL:"Independientes",PC:"Oposición",CC:"Oposición",RN:"Oposición",PNL:"Oposición","F&L":"Oposición",PCCE:"Oposición"};
+const ORDER=["PCCE","APA","PT","PRO","PV","D&E","PSD","PE","PRD","PDC","PL","PC","CC","RN","PNL","F&L"];
+
+function ct(hex){if(!hex||hex==="#000000")return"#fff";const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return(r*299+g*587+b*114)/1000>145?"#000":"#fff";}
+
+const MESA={
+  sen:[
+    {cargo:"Presidencia",short:"Presidencia",name:"Julieta Kravitz de la Hoz",party:"PSD"},
+    {cargo:"Presidencia Provisional",short:"Pres. Prov.",name:"Mariano Pichetto",party:"PSD"},
+    {cargo:"1ª Vicepresidencia",short:"1ª VP",name:"María Carolina Lafont",party:"PV"},
+    {cargo:"2ª Vicepresidencia",short:"2ª VP",name:"Carlos Arturo Molano",party:"PC"},
+    {cargo:"3ª Vicepresidencia",short:"3ª VP",name:"Alexandra Burkhard",party:"PDC"},
+  ],
+  cam:[
+    {cargo:"Presidencia",short:"Presidencia",name:"Sofía Piñera",party:"PSD"},
+    {cargo:"1ª Vicepresidencia",short:"1ª VP",name:"Isabel Paz Schmidt",party:"PE"},
+    {cargo:"2ª Vicepresidencia",short:"2ª VP",name:"Esteban Román",party:"CC"},
+    {cargo:"3ª Vicepresidencia",short:"3ª VP",name:"Emmanuel Baptisse",party:"PL"},
+  ]
+};
+
+const SEN_SEATS=(()=>{
+  const data=[
+    ...["Cayetana Navarro"].map(n=>({n,p:"PT",c:"Zarbravo"})),
+    ...["[Sen. PRO]"].map(n=>({n,p:"PRO",c:"Nacional"})),
+    ...["Teresa Herrera","José Luis Medina","Paula Vargas","María Carolina Lafont","Ernesto Clarke-Sanz","Celestina Ricci","Mateo Silva","Susana Martínez","Renato Fiori","Victoria Muñoz","Lorenzo Parisi","Bianca Cavalli","Ariel Morato"].map(n=>({n,p:"PV",c:""})),
+    ...["Letizia Esposito","Juan Diego Figueroa","Isidora Beaumont","Emmanuel Blanchetti","Gilda Mezzogiorno","Julián Fuerte"].map(n=>({n,p:"PE",c:""})),
+    ...["Mariano Pichetto","Natalia Olivares","Lionel Grasso","Belén Bertoldi","Adelaida García","Miguel Ángel Pascal","Mónica Greco","Adrián Volkov","Helena De Luca","Alberto Leone","Roberto Polo","Alicia Cárdenas","Alba Flores","Tomás Espinoza","Valeria Pérez","Pedro Soto","Macarena Feretti","Orlando Marchetti","Inés Ruíz","Darío Villalobos","Karina Ritondo","Maía Milani","Daniel Hilbert","Anika Pizarnik","Claudio Gatti","Ricardo Pacheco","Luna Romero","Montserrat Togliati","Carolina Velásquez","Gael Quesada","Franco Jaramillo","Delfina Ludmer","Ismael Galván","Matilde Urrutia","Lázaro Bergmann"].map(n=>({n,p:"PSD",c:""})),
+    ...["Ana María Schwarzenbach","Enzo Garibaldi","Antonia Ferrer"].map(n=>({n,p:"PRD",c:""})),
+    ...["Fernando Torres","María Camila Losada","Alexandra Burkhard","Helena Poniatowska","Alfonso Jiménez","Santiago Ruggiero","Marianela Rojas"].map(n=>({n,p:"PDC",c:""})),
+    ...["Lorena Silvestri","Sergio Albricci","Rosalinda Ducan-Frey","Oliver Koch","Leonardo Fuchs","Florencia Valdivia","Xavier Petersen","Matías Benítez","Sara Moreno","Samuel Cattaneo"].map(n=>({n,p:"PL",c:""})),
+    ...["Carlos Molano","Alfredo Mantilla","Briseida Garamond","Teodoro Malatesta","Benjamín Ibarra","Julia Lozano","Berenice Mastrangelo","Iker Andrade","Úrsula Padilla","Eric Alvarado","Ofelia Bassano","Mario Osorio","Rodrigo Vega","Beatriz Gaviria","Feliciano Barreto","Patricia Fernández","Simón Puglisi","Aurora Montanari"].map(n=>({n,p:"PC",c:""})),
+    ...["Nicolás de la Cruz","Juliana Russo","Rebecca Montparnasse"].map(n=>({n,p:"CC",c:""})),
+    ...["Rodolfo Calletti","María Fernanda Botero"].map(n=>({n,p:"RN",c:""})),
+    ...["Marco Tulio Pontussi","Henry Groff"].map(n=>({n,p:"PNL",c:""})),
+  ];
+  const out=[];
+  ORDER.forEach(p=>data.filter(s=>s.p===p).forEach(s=>out.push(s)));
+  return out;
+})();
+
+const CAM_PARTIES={PCCE:1,APA:5,PT:5,PRO:5,PV:30,"D&E":1,PSD:55,PE:24,PRD:15,PDC:22,PL:28,PC:30,CC:16,RN:10,PNL:6,"F&L":2};
+const CAM_NAMES={
+  PSD:["Claudia Mazza","Esteban Zamora","Germán Rivera","Alba Lucía Acosta","Maximiliano Icardi","Adriana Rueda","Andrea Martínez","Fabio Robles","Elizabeth Mandelli","Lucio Dupont","Marina Kavinsky","Jerónimo Rincón","Aída Rosales","Mario Amitrano","Paola Requene","Armando Santos","Isadora Allende","Camilo Meneses","María Cristina Serrano","Víctor Pedraza","Bárbara Serracchiani","Francisco Molinari","Simón Páez","Carmen Huerta","Miguel Vargas","Nefertari Sagasti","Antonio José Valladares","Juana Villareal","Mónica Prieto","Juan Roberto Ocampo","Rafael Paredes","Gisselle Morawiecki","Vanessa Schwerdtner","Martín Fernández","Gladys Baumgartner","Alicia Brandi","Jorge Benavides","Ada Evans-Díaz","Mauricio Edelhauser","Sofía Piñera","Marcelo Bosak","Agnes María Santacruz","Enrique Saviane","Annemarie Lindgren","Eduardo Valdés","Mandy Fey","Ginebra Di Stefano","Sebastián Frohnmaier","Angie Castro","Óscar Ávila","Katherine Niezgodzka","Markus Gamanov","Rosario Vanucci","Silvia Jaramillo","Joaquín Herrera"],
+  PV:["Yolanda Vera","César Núñez","Alejandro Cappelletti","Sergio Comaroli","Genoveva Salinas","Guadalupe Massieu","Eva Stadler","Carmina Fassino","Leonardo Donzelli","Eleonora Olmos","Amanda Beltrán","Ricardo Palacios","Isabella Fratoiani","Araceli Montaño","Daiana Grippo","René Domínguez","Gabriela Godoy","Mónica Loizzo","Jaime Tello","Sebastián Volnovich","Javier Avendaño","Elizabeth Jones-Pardo","Boris Gallardo","Laura Becerra","Nicolás Zierke","Beatriz Wallstein","Sara Furukawa","Pierre Lovecchio","Edna Stegemann","Pablo Centeno"],
+  PE:["Karla Throm","Marcel Oprescu","Griselda Valencia","Isabel Paz Schmidt","Salvatore Tucci","Charlotte Merendino","Rodrigo Mendoza","Flor Massot","Matías Laschet","Nicole Kramme","Teodoro Arenas","Claudia Alvarado","Johanna Tremonti","Felipe Ríos","Zanra Sportielo","Ignacio Franceschini","Elio Bernardi","Gilda Trejos","Anika Kippels","Cristian Tejada","Sofía Kraft","Emiliano Roggiani","Macarena Bergerot","Jesús Guardiola"],
+  PDC:["Iñigo Valverde","Pedro Aristizábal","María del Mar Valcárcel","Bernardo de León","Francisca Kaminski","Amelia Farías","Celso Cerretto","Francina Blanquer","Camilo Acosta","Dolores Fabra","Fabricio Carfagna","Fabián Gnauck","Angélica Gebhard","Javier Santurio","Lilia Braun","Gabriel Meléndez","Lucía Fetsch","Otto Carranza","Virginia Buonguerrieri","Luc Dietz","Verónica Reyes","Felipe Novoa"],
+  PL:["María Andrea Carrascal","Guillermo Lupi","Augusta Mauri","Emilio Villatoro","Ángela D'Alessio","Hugo Mendoza","Maricarmen Sanmiguel","Alejandra Vischi","Roberto Treviño","Tadeo Ramelow","Taitana de la Garza","Antonio Altamirano","Catalina Castillo","Margarita Pimentel","Álvaro Echeverry","Fátima Molteni","Daniela Nordio","Marcos Ottaviani","Pamela Smith-Ponce","Raúl Carvajal","Costanza Adamzyc","Emmanuel Baptisse","Ximena Pantisano","Florián Neuhausser","Valentina Pizano","Katia Longoria","Ignacio Pulciani","Sasha Ianov"],
+  PC:["Emilia Albricci","Ramiro Tapia","Elisa Cipriani","Alberto Gascón","Ludmila Jovine","Tiberio Lisi","Máximo López","Osvaldo Gobbi","Bettina Hesselhaus","Nora Riquelme","Virgilio Campuzano","Manuel Sheffield","Olga Bonilla","Saúl Trujillo","Lena Kersten","Lucas Tomzyk","Leonel Bordet","Oreste Inzaghi","Maité Tassoni","Alonso Villegas","Gregorio Lauterbach","Imelda Miranda","Eugenio Acuña","Juan Manuel Krichbaum","Britta María Rainer","Dante Pasetto","Daniel Amendola","Brenda Rothenberger","Agustín Carvapi","Lisandro Santilllán"],
+  CC:["Bartolomé Caramiello","Ana Felisa Bornoroni","Juan Fernando Estévez","Lorenza Ferro","Wanda Bernstein","Mikel Filini","Vivianne Baldini","Thiago Ferreira","Belén Ciardi","Esteban Román","Jeremías Figueroa","Axel Orellana","Elisa Jannacci","Valentín Gatta","Sofie Eriksen","Abigail Soria"],
+  PRD:["Mirco Brantner","Lourdes Fernández","Berta Schawinsky","Ana María Herrman","Ulises Bordón","Gonzalo Paz","Anna Pasternak","Kiara Grimaldi","Iván Carpentier","Pilar Aranda","Mariana Parra","Néstor Candamil","Irina Chernykh","Gabriel Iacono","Desireé Behrens"],
+  RN:["Jaime Salazar","Diana Ciocochetti","Simone Drago","Myriam Beamonte","Ángel Legarda","Maribel Bremer","Vicente Boschi","Paulo Battistoni","Micaela Ascari","Esther Figueredo"],
+  PNL:["Erik Hofreiter","Juan José Lucaselli","Alexander Hesel","Nadia Vodanovic","Silverio Cuevas","Fernando Romero"],
+  PT:["Cecilia Maschio","Carlos Montreal","Ana Isabel Biedma","Irene Mantovani","André Holm"],
+  PRO:["Martina Vogel","Adriana Irragorri","Tomás Janssen","Maria Fernanda Puentes","Federico Orfini"],
+  APA:["Agustina Mamani","Hilario Guachiré","Dora Catrileo","Armando Taparí","Moira Loncopán"],
+  "F&L":["Roberto Reutemann","Juliana Piccolotti"],
+  "D&E":["Dafne Larraín"],
+  PCCE:["Josefina Morales"],
+};
+
+function buildCAM(){
+  const seats=[];
+  ORDER.forEach(p=>{
+    const names=CAM_NAMES[p]||[];
+    const total=CAM_PARTIES[p]||0;
+    for(let i=0;i<total;i++) seats.push({n:names[i]||`[Rep. ${p} ${i+1}]`,p});
+  });
+  return seats;
+}
+
+let tab="sen";
+
+function getSeats(){return tab==="sen"?SEN_SEATS:buildCAM();}
+
+function hemiLayout(n){
+  const cx=300,cy=310,r0=72,dr=27;
+  const rows=[];let rem=n,ri=0;
+  while(rem>0){
+    const r=r0+ri*dr;
+    const max=Math.floor(Math.PI*r/12);
+    const inRow=Math.min(max,rem);
+    rows.push({r,count:inRow});rem-=inRow;ri++;
+  }
+  const pos=[];
+  rows.forEach(row=>{
+    const step=Math.PI/(row.count+1);
+    for(let i=0;i<row.count;i++){
+      const a=Math.PI-step*(i+1);
+      pos.push({x:cx+row.r*Math.cos(a),y:cy-row.r*Math.sin(a)});
+    }
+  });
+  return pos;
+}
+
+function ns(tag){return document.createElementNS("http://www.w3.org/2000/svg",tag);}
+function attr(el,obj){Object.entries(obj).forEach(([k,v])=>el.setAttribute(k,v));return el;}
+function text(t,x,y,size,color,anchor="middle",weight="normal"){
+  const el=ns("text");
+  attr(el,{x,y,"font-size":size,fill:color,"text-anchor":anchor,"font-weight":weight});
+  el.textContent=t;return el;
+}
+
+function renderHemi(){
+  const seats=getSeats();
+  const mesa=MESA[tab];
+  const pos=hemiLayout(seats.length);
+  const svg=document.getElementById("hemi");
+  svg.innerHTML="";
+  const cx=300,cy=310;
+
+  // Floor line
+  svg.appendChild(attr(ns("line"),{x1:"20",y1:cy,x2:"580",y2:cy,stroke:"#B4B2A9","stroke-width":"0.5"}));
+
+  // ---- MESA DIRECTIVA ----
+  // Curved desk shape at the bottom center
+  const deskPath=`M ${cx-110} ${cy-8} Q ${cx} ${cy-32} ${cx+110} ${cy-8}`;
+  const desk=ns("path");
+  attr(desk,{d:deskPath,fill:"none",stroke:"#888780","stroke-width":"6","stroke-linecap":"round"});
+  svg.appendChild(desk);
+
+  // Place mesa members along the curved desk
+  const mesaCount=mesa.length;
+  mesa.forEach((m,i)=>{
+    // distribute along arc
+    const t=(i+1)/(mesaCount+1); // 0..1
+    const angle=Math.PI+(Math.PI*0)*(t-0.5); // spread
+    // parametric position along the desk curve (quadratic bezier)
+    const bx=(1-t)*(1-t)*(cx-110)+2*(1-t)*t*cx+t*t*(cx+110);
+    const by=(1-t)*(1-t)*(cy-8)+2*(1-t)*t*(cy-32)+t*t*(cy-8);
+
+    const bg=COLORS[m.party]||"#888";
+    const fg=ct(bg);
+    const r=7;
+    const circle=ns("circle");
+    attr(circle,{cx:bx.toFixed(1),cy:by.toFixed(1),r,fill:bg,stroke:"#fff","stroke-width":"1"});
+    circle.style.cursor="pointer";
+    circle.addEventListener("mouseenter",()=>{
+      document.getElementById("tooltip").innerHTML=`<strong>Mesa Directiva · ${m.cargo}</strong><br>${m.name} · ${m.party}`;
+    });
+    circle.addEventListener("mouseleave",()=>{
+      document.getElementById("tooltip").textContent="Pasa el cursor sobre un escaño o la mesa directiva para ver información";
+    });
+    svg.appendChild(circle);
+
+    // label above
+    const labelY=by-r-3;
+    const lbl=text(m.short,bx.toFixed(1),labelY.toFixed(1),"7","#888780");
+    svg.appendChild(lbl);
+  });
+
+  // "Mesa Directiva" label
+  svg.appendChild(text("Mesa Directiva",cx,cy+14,"8","#B4B2A9","middle"));
+
+  // ---- SEATS ----
+  const seatR=tab==="sen"?5:3.8;
+  pos.forEach((p,i)=>{
+    if(!seats[i])return;
+    const s=seats[i];
+    const bg=COLORS[s.p]||"#888";
+    const c=ns("circle");
+    attr(c,{cx:p.x.toFixed(1),cy:p.y.toFixed(1),r:seatR,fill:bg});
+    c.style.cursor="pointer";
+    c.addEventListener("mouseenter",()=>{
+      document.getElementById("tooltip").innerHTML=`<strong>${s.n}</strong> · ${s.p} · ${BLOQUE[s.p]||""}`;
+    });
+    c.addEventListener("mouseleave",()=>{
+      document.getElementById("tooltip").textContent="Pasa el cursor sobre un escaño o la mesa directiva para ver información";
+    });
+    svg.appendChild(c);
+  });
+
+  // Chamber label
+  svg.appendChild(text(tab==="sen"?"Senado de la República":"Cámara de Representantes",cx,cy+26,"8","#B4B2A9","middle"));
+}
+
+function renderStats(){
+  const seats=getSeats();
+  const total=seats.length;
+  const g=seats.filter(s=>["PSD","PV","PE","PRO","PT","APA","D&E"].includes(s.p)).length;
+  const i=seats.filter(s=>["PRD","PDC","PL"].includes(s.p)).length;
+  const o=seats.filter(s=>["PC","CC","RN","PNL","F&L","PCCE"].includes(s.p)).length;
+  const maj=Math.floor(total/2)+1;
+  document.getElementById("stats").innerHTML=`
+    <div class="stat"><div class="stat-label">Total escaños</div><div class="stat-val">${total}</div><div class="stat-sub">Mayoría: ${maj}</div></div>
+    <div class="stat"><div class="stat-label">Gobierno</div><div class="stat-val">${g}</div><div class="stat-sub">${Math.round(g/total*100)}%</div></div>
+    <div class="stat"><div class="stat-label">Independientes</div><div class="stat-val">${i}</div><div class="stat-sub">${Math.round(i/total*100)}%</div></div>
+    <div class="stat"><div class="stat-label">Oposición</div><div class="stat-val">${o}</div><div class="stat-sub">${Math.round(o/total*100)}%</div></div>
+  `;
+}
+
+function renderLegend(){
+  const seats=getSeats();
+  const parties=[...new Set(seats.map(s=>s.p))];
+  const ordered=ORDER.filter(p=>parties.includes(p));
+  document.getElementById("legend").innerHTML=ordered.map(p=>{
+    const count=seats.filter(s=>s.p===p).length;
+    return `<div class="leg-item"><span class="leg-dot" style="background:${COLORS[p]||'#888'}"></span>${p} <span style="opacity:.6">${count}</span></div>`;
+  }).join("");
+}
+
+function setTab(t,el){
+  tab=t;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  renderStats();renderHemi();renderLegend();
+}
+
+renderStats();renderHemi();renderLegend();
+</script>

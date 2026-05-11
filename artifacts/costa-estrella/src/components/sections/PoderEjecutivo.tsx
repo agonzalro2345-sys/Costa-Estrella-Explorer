@@ -50,6 +50,9 @@ import mvivPhoto from "@assets/Vivienda_1778485409305.jpg";
 import mciePhoto from "@assets/ciencias_1778485409301.jpg";
 import mculPhoto from "@assets/cultura_1778485409301.jpg";
 import miguPhoto from "@assets/igualdad_1778485409303.webp";
+import siePhoto from "@assets/inteligencia_1778485578952.jpg";
+import sgpPhoto from "@assets/secr._gneral_presidencia_1778485578961.jpg";
+import stpPhoto from "@assets/transparencia_1778485578961.png";
 
 const ID_BANNER: Record<string, string> = {
   pres: presImg, vp: vpImg, jgm: jgmImg, mint: intImg,
@@ -66,6 +69,7 @@ const ID_PHOTO: Record<string, string> = {
   medu: meduPhoto, msal: msalPhoto, mtra: mtraPhoto, men: menPhoto,
   mamb: mambPhoto, magr: magrPhoto, mpro: mproPhoto, minf: minfPhoto,
   mviv: mvivPhoto, mcie: mciePhoto, mcul: mculPhoto, migu: miguPhoto,
+  sie: siePhoto, sgp: sgpPhoto, stp: stpPhoto,
 };
 
 function flattenPeople(nodes: ExecPerson[]): ExecPerson[] {

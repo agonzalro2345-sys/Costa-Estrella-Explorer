@@ -1,12 +1,23 @@
 import { useState, useCallback } from "react";
-import { PARTIES } from "@/data/costaEstrella";
-import { PartyTooltip, PartyTooltipCard } from "@/components/PartyTooltip";
+import { PARTIES, CONGRESS_SEN, CONGRESS_CAM, PARTY_COLORS, MESA_SEN, MESA_CAM } from "@/data/costaEstrella";
+import { PartyTooltip, MemberSeatCard } from "@/components/PartyTooltip";
 import congresoBanner from "@assets/Costa_Estrella_(4)_1778385007802.png";
 
 type Tab = "sen" | "cam";
 
 interface SvgHover {
   sigla: string;
+  memberName: string;
+  memberCirc: string;
+  memberPeriodo: string;
+  x: number;
+  y: number;
+}
+
+interface MesaHover {
+  cargo: string;
+  name: string;
+  party: string;
   x: number;
   y: number;
 }
@@ -19,10 +30,22 @@ const R0 = 68;
 const DR = 30;
 
 function buildSeats(tab: Tab) {
-  const seats: { color: string; sigla: string; name: string; bloque: string }[] = [];
+  const seats: { color: string; sigla: string; bloque: string; memberName: string; memberCirc: string; memberPeriodo: string }[] = [];
+  const members = tab === "sen" ? CONGRESS_SEN : CONGRESS_CAM;
   [...PARTIES].sort((a, b) => a.order - b.order).forEach(p => {
     const n = tab === "sen" ? p.sen : p.cam;
-    for (let i = 0; i < n; i++) seats.push({ color: p.color, sigla: p.sigla, name: p.name, bloque: p.bloque });
+    const partyMembers = members.filter(m => m.party === p.sigla);
+    for (let i = 0; i < n; i++) {
+      const m = partyMembers[i];
+      seats.push({
+        color: p.color,
+        sigla: p.sigla,
+        bloque: p.bloque,
+        memberName: m?.name ?? `[${p.sigla} ${i + 1}]`,
+        memberCirc: m?.circ ?? "",
+        memberPeriodo: m?.periodo ?? "",
+      });
+    }
   });
   return seats;
 }
@@ -49,12 +72,35 @@ function hemiLayout(n: number) {
   return positions;
 }
 
+function bezierPt(t: number, p0x: number, p0y: number, p1x: number, p1y: number, p2x: number, p2y: number) {
+  const u = 1 - t;
+  return {
+    x: u * u * p0x + 2 * u * t * p1x + t * t * p2x,
+    y: u * u * p0y + 2 * u * t * p1y + t * t * p2y,
+  };
+}
+
+function mesaPositions(n: number) {
+  const p0 = { x: CX - 115, y: CY - 6 };
+  const p1 = { x: CX, y: CY - 32 };
+  const p2 = { x: CX + 115, y: CY - 6 };
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i + 1) / (n + 1);
+    return bezierPt(t, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y);
+  });
+}
+
+const MESA_R = 7;
+
 export default function Hemiciclo() {
   const [tab, setTab] = useState<Tab>("sen");
   const [svgHover, setSvgHover] = useState<SvgHover | null>(null);
+  const [mesaHover, setMesaHover] = useState<MesaHover | null>(null);
 
   const seats = buildSeats(tab);
   const positions = hemiLayout(seats.length);
+  const mesa = tab === "sen" ? MESA_SEN : MESA_CAM;
+  const mesaPos = mesaPositions(mesa.length);
 
   const total = tab === "sen" ? 100 : 255;
   const gov = PARTIES.filter(p => p.bloque === "Gobierno").reduce((s, p) => s + (tab === "sen" ? p.sen : p.cam), 0);
@@ -63,13 +109,29 @@ export default function Hemiciclo() {
 
   const bloques = ["Gobierno", "Independientes", "Oposición"] as const;
 
-  const handleSvgCircleEnter = useCallback((e: React.MouseEvent<SVGCircleElement>, sigla: string) => {
-    setSvgHover({ sigla, x: e.clientX, y: e.clientY });
+  const handleSeatEnter = useCallback((e: React.MouseEvent<SVGCircleElement>, seat: typeof seats[number]) => {
+    setSvgHover({ sigla: seat.sigla, memberName: seat.memberName, memberCirc: seat.memberCirc, memberPeriodo: seat.memberPeriodo, x: e.clientX, y: e.clientY });
+    setMesaHover(null);
   }, []);
+
+  const handleMesaEnter = useCallback((e: React.MouseEvent<SVGCircleElement>, m: typeof mesa[number]) => {
+    setMesaHover({ cargo: m.cargo, name: m.name, party: m.party, x: e.clientX, y: e.clientY });
+    setSvgHover(null);
+  }, [mesa]);
 
   const handleSvgMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
     if (svgHover) setSvgHover(prev => prev ? { ...prev, x: e.clientX, y: e.clientY } : null);
-  }, [svgHover]);
+    if (mesaHover) setMesaHover(prev => prev ? { ...prev, x: e.clientX, y: e.clientY } : null);
+  }, [svgHover, mesaHover]);
+
+  const statusText = (() => {
+    if (mesaHover) return `Mesa Directiva · ${mesaHover.cargo} — ${mesaHover.name} (${mesaHover.party})`;
+    if (svgHover) {
+      const label = svgHover.memberName.startsWith("[") ? svgHover.memberName : `${svgHover.memberName} · ${svgHover.sigla} · ${svgHover.memberCirc}`;
+      return label;
+    }
+    return "Pasa el cursor sobre un escaño o la mesa directiva";
+  })();
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -99,7 +161,7 @@ export default function Hemiciclo() {
         {(["sen", "cam"] as Tab[]).map(t => (
           <button
             key={t}
-            onClick={() => setTab(t)}
+            onClick={() => { setTab(t); setSvgHover(null); setMesaHover(null); }}
             data-testid={`tab-${t}`}
             className={`px-4 py-1.5 rounded-lg text-sm border transition-all ${tab === t ? "bg-primary text-primary-foreground border-primary" : "bg-transparent border-border text-muted-foreground hover:text-foreground"}`}
           >
@@ -114,13 +176,14 @@ export default function Hemiciclo() {
           className="w-full max-w-2xl mx-auto block"
           aria-label="Hemiciclo del Congreso de Costa Estrella"
           onMouseMove={handleSvgMouseMove}
-          onMouseLeave={() => setSvgHover(null)}
+          onMouseLeave={() => { setSvgHover(null); setMesaHover(null); }}
         >
           <line x1="20" y1={CY} x2="480" y2={CY} stroke="currentColor" strokeWidth="0.5" opacity="0.2" />
+
           {positions.map((pos, i) => {
             if (!seats[i]) return null;
             const seat = seats[i];
-            const isHovered = svgHover?.sigla === seat.sigla;
+            const isHovered = svgHover?.memberName === seat.memberName && svgHover?.sigla === seat.sigla;
             return (
               <circle
                 key={i}
@@ -131,20 +194,69 @@ export default function Hemiciclo() {
                 stroke={isHovered ? "white" : "transparent"}
                 strokeWidth={isHovered ? "1.5" : "0"}
                 style={{ cursor: "pointer", transition: "r 0.1s, stroke-width 0.1s" }}
-                onMouseEnter={e => handleSvgCircleEnter(e, seat.sigla)}
+                onMouseEnter={e => handleSeatEnter(e, seat)}
               />
             );
           })}
-          <text x={CX} y={CY - 4} textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.4">{seats.length} escaños</text>
+
+          <path
+            d={`M ${CX - 115} ${CY - 6} Q ${CX} ${CY - 32} ${CX + 115} ${CY - 6}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            opacity="0.15"
+          />
+
+          {mesaPos.map((pos, i) => {
+            const m = mesa[i];
+            const color = PARTY_COLORS[m.party] || "#888";
+            const isHovered = mesaHover?.name === m.name;
+            return (
+              <g key={i}>
+                <circle
+                  cx={pos.x.toFixed(1)}
+                  cy={pos.y.toFixed(1)}
+                  r={isHovered ? MESA_R + 1 : MESA_R}
+                  fill={color}
+                  stroke={isHovered ? "white" : "rgba(255,255,255,0.4)"}
+                  strokeWidth={isHovered ? "1.5" : "0.8"}
+                  style={{ cursor: "pointer", transition: "r 0.1s" }}
+                  onMouseEnter={e => handleMesaEnter(e, m)}
+                />
+                <text
+                  x={pos.x.toFixed(1)}
+                  y={(pos.y - MESA_R - 3).toFixed(1)}
+                  textAnchor="middle"
+                  fontSize="5.5"
+                  fill="currentColor"
+                  opacity="0.55"
+                  style={{ pointerEvents: "none" }}
+                >
+                  {m.short}
+                </text>
+              </g>
+            );
+          })}
+
+          <text x={CX} y={CY + 8} textAnchor="middle" fontSize="6.5" fill="currentColor" opacity="0.35">Mesa Directiva</text>
+          <text x={CX} y={CY - 38} textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.35">{seats.length} escaños</text>
         </svg>
-        <p className="text-center text-xs text-muted-foreground mt-2 min-h-4">
-          {svgHover
-            ? (() => { const p = PARTIES.find(x => x.sigla === svgHover.sigla); return p ? `${p.name} (${p.sigla}) · ${p.bloque}` : ""; })()
-            : "Pasa el cursor sobre un escaño para ver el partido"}
+
+        <p className="text-center text-xs text-muted-foreground mt-2 min-h-4 truncate px-4">
+          {statusText}
         </p>
       </div>
 
-      {svgHover && <PartyTooltipCard sigla={svgHover.sigla} x={svgHover.x} y={svgHover.y} />}
+      {svgHover && (
+        <MemberSeatCard
+          sigla={svgHover.sigla}
+          memberName={svgHover.memberName}
+          memberCirc={svgHover.memberCirc}
+          memberPeriodo={svgHover.memberPeriodo}
+          x={svgHover.x}
+          y={svgHover.y}
+        />
+      )}
 
       <div className="border border-border rounded-xl overflow-hidden">
         <div className="grid grid-cols-[2fr_3fr_64px_64px_80px] bg-muted/50 border-b border-border">

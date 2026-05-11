@@ -1,7 +1,11 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, Fragment } from "react";
 import { Search, ArrowUpDown } from "lucide-react";
-import { SEN_DATA, CAM_DATA, PARTY_COLORS, BLOQUE_MAP, BLOQUE_COLORS, PARTY_ORDER, contrastText, type CircunscripcionSeat } from "@/data/costaEstrella";
-import { PartyTooltip } from "@/components/PartyTooltip";
+import {
+  SEN_DATA, CAM_DATA, PARTY_COLORS, BLOQUE_MAP, BLOQUE_COLORS, PARTY_ORDER,
+  CONGRESS_SEN, CONGRESS_CAM, getCircKey,
+  contrastText, type CircunscripcionSeat,
+} from "@/data/costaEstrella";
+import { CircPartyTooltip } from "@/components/PartyTooltip";
 import congresoBanner from "@assets/Costa_Estrella_(4)_1778385007802.png";
 
 type Tab = "sen" | "cam";
@@ -18,6 +22,7 @@ export default function EscanosCircunscripcion() {
   }
 
   const rawData = tab === "sen" ? SEN_DATA : CAM_DATA;
+  const allMembers = tab === "sen" ? CONGRESS_SEN : CONGRESS_CAM;
 
   const rows = useMemo(() => {
     let data = [...rawData];
@@ -57,6 +62,7 @@ export default function EscanosCircunscripcion() {
     const bGov = sorted.filter(([p]) => BLOQUE_MAP[p] === "Gobierno").reduce((s, [, n]) => s + n, 0);
     const bInd = sorted.filter(([p]) => BLOQUE_MAP[p] === "Independientes").reduce((s, [, n]) => s + n, 0);
     const bOpo = sorted.filter(([p]) => BLOQUE_MAP[p] === "Oposición").reduce((s, [, n]) => s + n, 0);
+    const circKey = getCircKey(r.name);
     return (
       <tr className="border-t border-border hover:bg-muted/20 transition-colors">
         <td className="px-3 py-2.5">
@@ -69,15 +75,16 @@ export default function EscanosCircunscripcion() {
             {sorted.map(([p, n]) => {
               const bg = PARTY_COLORS[p] || "#888";
               const fg = contrastText(bg);
+              const circMembers = allMembers.filter(m => m.party === p && m.circ === circKey);
               return (
-                <PartyTooltip key={p} sigla={p}>
+                <CircPartyTooltip key={p} sigla={p} circName={r.name} members={circMembers}>
                   <span
                     className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-semibold cursor-default select-none hover:scale-110 transition-transform"
                     style={{ background: bg, color: fg }}
                   >
                     {p} {n}
                   </span>
-                </PartyTooltip>
+                </CircPartyTooltip>
               );
             })}
           </div>
@@ -144,19 +151,19 @@ export default function EscanosCircunscripcion() {
                   Total <ArrowUpDown className="h-3 w-3 opacity-50" />
                 </button>
               </th>
-              <th className="text-left px-3 py-2.5 text-xs font-medium text-muted-foreground">Distribución (pasa el cursor para ver el partido)</th>
+              <th className="text-left px-3 py-2.5 text-xs font-medium text-muted-foreground">Distribución <span className="opacity-60">(pasa el cursor sobre cada partido)</span></th>
               <th className="text-left px-3 py-2.5 text-xs font-medium text-muted-foreground">Bloques</th>
             </tr>
           </thead>
           <tbody>
             {grouped ? (
               types.filter(t => grouped[t]).map(type => (
-                <>
-                  <tr key={`sep-${type}`} className="bg-muted/30">
+                <Fragment key={type}>
+                  <tr className="bg-muted/30">
                     <td colSpan={4} className="px-3 py-1.5 text-xs font-semibold text-muted-foreground">{typeLabel[type]}</td>
                   </tr>
                   {grouped[type].map(r => <RowItem key={r.name} r={r} />)}
-                </>
+                </Fragment>
               ))
             ) : (
               rows.map(r => <RowItem key={r.name} r={r} />)
