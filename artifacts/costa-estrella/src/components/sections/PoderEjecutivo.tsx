@@ -1,9 +1,10 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { EXEC_DATA, PARTY_COLORS, contrastText, type ExecPerson } from "@/data/costaEstrella";
 
+// Ministry / entity banners
 import presImg from "@assets/2_1778384950514.png";
 import vpImg from "@assets/3_1778384959919.png";
 import jgmImg from "@assets/4_1778384970035.png";
@@ -28,30 +29,43 @@ import iguImg from "@assets/21_1778386893894.png";
 import sieImg from "@assets/23_1778386893894.png";
 import stpImg from "@assets/24_1778386893895.png";
 
+// Official portraits
+import presPhoto from "@assets/Presidente_1778485409304.jpeg";
+import vpPhoto from "@assets/vicepresidenta_1778485409305.jpg";
+import jgmPhoto from "@assets/jefatura_1778485409304.jpeg";
+import mintPhoto from "@assets/interior_1778485409304.jpg";
+import mrexPhoto from "@assets/cancilleria_1778485409301.png";
+import mecoPhoto from "@assets/economía_1778485409303.jpg";
+import mdefPhoto from "@assets/defensa_1778485409302.jpg";
+import mjusPhoto from "@assets/justicia_1778485409304.jpg";
+import meduPhoto from "@assets/Educación_1778485409303.jpg";
+import msalPhoto from "@assets/salud_1778485409304.jpg";
+import mtraPhoto from "@assets/TRABAJO_1778485409305.jpg";
+import menPhoto from "@assets/eNERGÍA_1778485409303.webp";
+import mambPhoto from "@assets/AMBIENTE_1778485409300.jpg";
+import magrPhoto from "@assets/AGRICULTURA_1778485409297.jpg";
+import mproPhoto from "@assets/DESARROLLO_PRODUCTIVO_1778485409303.webp";
+import minfPhoto from "@assets/obras_publicas_1778485409304.jpg";
+import mvivPhoto from "@assets/Vivienda_1778485409305.jpg";
+import mciePhoto from "@assets/ciencias_1778485409301.jpg";
+import mculPhoto from "@assets/cultura_1778485409301.jpg";
+import miguPhoto from "@assets/igualdad_1778485409303.webp";
+
 const ID_BANNER: Record<string, string> = {
-  pres: presImg,
-  vp: vpImg,
-  jgm: jgmImg,
-  mint: intImg,
-  mrex: canImg,
-  meco: ecoImg,
-  mdef: defImg,
-  mjus: jusImg,
-  medu: eduImg,
-  sgp: sgpImg,
-  msal: salImg,
-  mtra: traImg,
-  men: enImg,
-  mamb: ambImg,
-  magr: agrImg,
-  mpro: proImg,
-  minf: infImg,
-  mviv: vivImg,
-  mcie: cieImg,
-  mcul: culImg,
-  migu: iguImg,
-  sie: sieImg,
-  stp: stpImg,
+  pres: presImg, vp: vpImg, jgm: jgmImg, mint: intImg,
+  mrex: canImg, meco: ecoImg, mdef: defImg, mjus: jusImg,
+  medu: eduImg, sgp: sgpImg, msal: salImg, mtra: traImg,
+  men: enImg, mamb: ambImg, magr: agrImg, mpro: proImg,
+  minf: infImg, mviv: vivImg, mcie: cieImg, mcul: culImg,
+  migu: iguImg, sie: sieImg, stp: stpImg,
+};
+
+const ID_PHOTO: Record<string, string> = {
+  pres: presPhoto, vp: vpPhoto, jgm: jgmPhoto, mint: mintPhoto,
+  mrex: mrexPhoto, meco: mecoPhoto, mdef: mdefPhoto, mjus: mjusPhoto,
+  medu: meduPhoto, msal: msalPhoto, mtra: mtraPhoto, men: menPhoto,
+  mamb: mambPhoto, magr: magrPhoto, mpro: mproPhoto, minf: minfPhoto,
+  mviv: mvivPhoto, mcie: mciePhoto, mcul: mculPhoto, migu: miguPhoto,
 };
 
 function flattenPeople(nodes: ExecPerson[]): ExecPerson[] {
@@ -84,31 +98,53 @@ interface ExecTooltipCardProps {
   nodeId: string;
   role: string;
   name: string;
+  party: string;
   x: number;
   y: number;
 }
 
-function ExecTooltipCard({ nodeId, role, name, x, y }: ExecTooltipCardProps) {
+function ExecTooltipCard({ nodeId, role, name, party, x, y }: ExecTooltipCardProps) {
   const banner = ID_BANNER[nodeId];
+  const photo = ID_PHOTO[nodeId];
   if (!banner) return null;
 
-  const cardW = 280;
+  const cardW = 300;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  const cardH = 160;
 
-  let left = x + 14;
+  let left = x + 16;
   let top = y - 10;
-  if (left + cardW > vw - 8) left = x - cardW - 10;
-  if (top + 120 > vh - 8) top = vh - 120 - 8;
+  if (left + cardW > vw - 8) left = x - cardW - 12;
+  if (top + cardH > vh - 8) top = vh - cardH - 8;
   if (top < 8) top = 8;
+
+  const bg = PARTY_COLORS[party] || "#888780";
+  const fg = contrastText(bg);
 
   return createPortal(
     <div className="fixed z-[9999] pointer-events-none" style={{ left, top }}>
-      <div className="bg-card border border-border rounded-xl shadow-xl overflow-hidden" style={{ width: cardW }}>
-        <img src={banner} alt={role} className="w-full object-cover" style={{ maxHeight: 72 }} />
-        <div className="px-3 py-2">
-          <p className="text-xs text-muted-foreground leading-tight">{role}</p>
-          <p className="text-sm font-semibold text-foreground">{name}</p>
+      <div className="bg-card border border-border rounded-xl shadow-2xl overflow-hidden" style={{ width: cardW }}>
+        <img src={banner} alt={role} className="w-full object-cover" style={{ height: 62, objectPosition: "center" }} />
+        <div className="flex items-center gap-3 px-3 py-2.5">
+          {photo && (
+            <img
+              src={photo}
+              alt={name}
+              className="rounded-full flex-shrink-0 object-cover border-2 border-border"
+              style={{ width: 56, height: 56, objectPosition: "center top" }}
+            />
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-foreground leading-tight truncate">{name}</p>
+            <p className="text-xs text-muted-foreground leading-snug mt-0.5">{role}</p>
+            <span
+              className="inline-block text-xs font-semibold px-1.5 py-0.5 rounded-full mt-1"
+              style={{ background: bg, color: fg }}
+            >
+              {party}
+            </span>
+          </div>
         </div>
       </div>
     </div>,
@@ -160,7 +196,6 @@ function OrgNode({ node, query, depth }: OrgNodeProps) {
         onClick={() => hasChildren && setOpen(o => !o)}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        data-testid={`exec-node-${node.id || node.name.slice(0, 10)}`}
       >
         <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: bg }} />
         <div className="flex-1 min-w-0">
@@ -168,9 +203,7 @@ function OrgNode({ node, query, depth }: OrgNodeProps) {
           <p className="text-xs text-muted-foreground truncate">{node.role}</p>
         </div>
         {hasBanner && (
-          <span className="text-xs text-muted-foreground/50 flex-shrink-0 hidden sm:inline">
-            ◆
-          </span>
+          <span className="text-xs text-muted-foreground/40 flex-shrink-0 hidden sm:inline">◆</span>
         )}
         <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full flex-shrink-0" style={{ background: bg, color: fg }}>{node.party}</span>
         {hasChildren && (
@@ -181,7 +214,14 @@ function OrgNode({ node, query, depth }: OrgNodeProps) {
       </div>
 
       {tooltipPos && node.id && (
-        <ExecTooltipCard nodeId={node.id} role={node.role} name={node.name} x={tooltipPos.x} y={tooltipPos.y} />
+        <ExecTooltipCard
+          nodeId={node.id}
+          role={node.role}
+          name={node.name}
+          party={node.party}
+          x={tooltipPos.x}
+          y={tooltipPos.y}
+        />
       )}
 
       {hasChildren && (
@@ -237,7 +277,7 @@ function DistribucionTab() {
           const fg = contrastText(bg);
           const w = Math.round(n / maxV * 100);
           return (
-            <div key={party} className="flex items-center gap-3" data-testid={`dist-bar-${party}`}>
+            <div key={party} className="flex items-center gap-3">
               <span className="w-10 text-xs font-semibold text-right text-foreground flex-shrink-0">{party}</span>
               <div className="flex-1 h-5 bg-muted rounded overflow-hidden">
                 <div
@@ -271,7 +311,7 @@ export default function PoderEjecutivo() {
         </div>
       </div>
       <p className="text-xs text-muted-foreground mb-6 pl-1">
-        Pasa el cursor sobre cualquier cargo para ver la imagen institucional del organismo.
+        Pasa el cursor sobre cualquier cargo para ver la imagen institucional y la foto del titular.
       </p>
 
       <div className="flex gap-2 mb-6">
@@ -279,7 +319,6 @@ export default function PoderEjecutivo() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            data-testid={`tab-exec-${t}`}
             className={`px-4 py-1.5 rounded-lg text-sm border transition-all ${tab === t ? "bg-primary text-primary-foreground border-primary" : "bg-transparent border-border text-muted-foreground hover:text-foreground"}`}
           >
             {t === "org" ? "Organigrama" : "Distribución por partido"}
@@ -295,7 +334,6 @@ export default function PoderEjecutivo() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Buscar persona, cargo o partido..."
-              data-testid="search-ejecutivo"
               className="w-full pl-8 pr-3 py-1.5 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
