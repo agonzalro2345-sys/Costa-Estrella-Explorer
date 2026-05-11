@@ -297,8 +297,6 @@ export const MESA_CAM = [
 export const CONGRESS_SEN: CongressMember[] = [
   // PT (1)
   {name:"Cayetana Navarro",party:"PT",circ:"Zarbravo",periodo:"2022-2026"},
-  // PRO (1 – cargo vacante / plaza por llenar)
-  {name:"[Escaño por designar]",party:"PRO",circ:"Nacional",periodo:"2022-2026"},
   // PV (13)
   {name:"Teresa Herrera",party:"PV",circ:"Aucahue",periodo:"2022-2026"},
   {name:"José Luis Medina",party:"PV",circ:"Barquitos",periodo:"2022-2026"},
@@ -380,7 +378,7 @@ export const CONGRESS_SEN: CongressMember[] = [
   {name:"Sara Moreno",party:"PL",circ:"Nacional",periodo:"2024-2028"},
   {name:"Samuel Cattaneo",party:"PL",circ:"Nacional",periodo:"2024-2028"},
   // PC (18)
-  {name:"Carlos Molano",party:"PC",circ:"Oposición",periodo:"2022-2026"},
+  {name:"Carlos Arturo Molano",party:"PC",circ:"Oposición",periodo:"2022-2026"},
   {name:"Alfredo Mantilla",party:"PC",circ:"Córdoba",periodo:"2022-2026"},
   {name:"Briseida Garamond",party:"PC",circ:"Córdoba",periodo:"2022-2026"},
   {name:"Teodoro Malatesta",party:"PC",circ:"Fuenlabrada",periodo:"2022-2026"},

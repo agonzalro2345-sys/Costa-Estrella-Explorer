@@ -22,19 +22,22 @@ interface MesaHover {
   y: number;
 }
 
-const CIRCLE_R = 5.5;
-const SPACING = 12;
+const CIRCLE_R = 6.5;
+const SPACING = 14;
 const CX = 250;
-const CY = 270;
-const R0 = 68;
-const DR = 30;
+const CY = 255;
+const R0 = 60;
+const DR = 26;
 
 function buildSeats(tab: Tab) {
   const seats: { color: string; sigla: string; bloque: string; memberName: string; memberCirc: string; memberPeriodo: string }[] = [];
-  const members = tab === "sen" ? CONGRESS_SEN : CONGRESS_CAM;
-  [...PARTIES].sort((a, b) => a.order - b.order).forEach(p => {
-    const n = tab === "sen" ? p.sen : p.cam;
-    const partyMembers = members.filter(m => m.party === p.sigla);
+    const members = tab === "sen" ? CONGRESS_SEN : CONGRESS_CAM;
+    const mesaNames = (tab === "sen" ? MESA_SEN : MESA_CAM).map(m => m.name);
+    [...PARTIES].sort((a, b) => a.order - b.order).forEach(p => {
+      const n = tab === "sen" ? p.sen : p.cam;
+      const partyMembers = members
+        .filter(m => m.party === p.sigla)
+        .filter(m => !mesaNames.includes(m.name));
     for (let i = 0; i < n; i++) {
       const m = partyMembers[i];
       seats.push({
@@ -81,9 +84,9 @@ function bezierPt(t: number, p0x: number, p0y: number, p1x: number, p1y: number,
 }
 
 function mesaPositions(n: number) {
-  const p0 = { x: CX - 115, y: CY - 6 };
+  const p0 = { x: CX - 100, y: CY + 50 };
   const p1 = { x: CX, y: CY - 32 };
-  const p2 = { x: CX + 115, y: CY - 6 };
+  const p2 = { x: CX + 100, y: CY + 50 };
   return Array.from({ length: n }, (_, i) => {
     const t = (i + 1) / (n + 1);
     return bezierPt(t, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y);
@@ -172,14 +175,13 @@ export default function Hemiciclo() {
 
       <div className="bg-card border border-border rounded-xl p-4 mb-6">
         <svg
-          viewBox="0 0 500 280"
+          viewBox="0 0 500 310"
           className="w-full max-w-2xl mx-auto block"
           aria-label="Hemiciclo del Congreso de Costa Estrella"
           onMouseMove={handleSvgMouseMove}
           onMouseLeave={() => { setSvgHover(null); setMesaHover(null); }}
         >
-          <line x1="20" y1={CY} x2="480" y2={CY} stroke="currentColor" strokeWidth="0.5" opacity="0.2" />
-
+  
           {positions.map((pos, i) => {
             if (!seats[i]) return null;
             const seat = seats[i];
@@ -198,14 +200,6 @@ export default function Hemiciclo() {
               />
             );
           })}
-
-          <path
-            d={`M ${CX - 115} ${CY - 6} Q ${CX} ${CY - 32} ${CX + 115} ${CY - 6}`}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-            opacity="0.15"
-          />
 
           {mesaPos.map((pos, i) => {
             const m = mesa[i];
@@ -238,8 +232,8 @@ export default function Hemiciclo() {
             );
           })}
 
-          <text x={CX} y={CY + 8} textAnchor="middle" fontSize="6.5" fill="currentColor" opacity="0.35">Mesa Directiva</text>
-          <text x={CX} y={CY - 38} textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.35">{seats.length} escaños</text>
+          <text x={CX} y={CY + 30} textAnchor="middle" fontSize="6.5" fill="currentColor" opacity="0.35">Mesa Directiva</text>
+          <text x={CX} y={CY - 25} textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.35">{seats.length} escaños</text>
         </svg>
 
         <p className="text-center text-xs text-muted-foreground mt-2 min-h-4 truncate px-4">
@@ -255,6 +249,16 @@ export default function Hemiciclo() {
           memberPeriodo={svgHover.memberPeriodo}
           x={svgHover.x}
           y={svgHover.y}
+        />
+      )}
+      {mesaHover && (
+        <MemberSeatCard
+          sigla={mesaHover.party}
+          memberName={mesaHover.name}
+          memberCirc={mesaHover.cargo}
+          memberPeriodo="Mesa Directiva"
+          x={mesaHover.x}
+          y={mesaHover.y}
         />
       )}
 
