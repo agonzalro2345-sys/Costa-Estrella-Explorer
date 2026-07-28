@@ -10,7 +10,7 @@ import pvImg from "@assets/Copia_de_PS_1778386469273.png";
 import deImg from "@assets/Copia_de_PS_(26)_1778386469265.png";
 import psdImg from "@assets/PS_(2)_1778386469273.png";
 import peImg from "@assets/Copia_de_PS_(2)_1778386469271.png";
-import prdImg from "@assets/Copia_de_PS_(19)_1778386469267.png";
+import prdImg from "@assets/Copia_de_PS_(19)_1778386469267.png"
 import pdcImg from "@assets/Copia_de_PS_(6)_1778386469270.png";
 import plImg from "@assets/Copia de PS (1).png";
 import pcImg from "@assets/Copia_de_PS_(1)_1778386469272.png";

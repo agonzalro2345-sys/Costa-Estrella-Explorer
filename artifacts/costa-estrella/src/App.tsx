@@ -4,19 +4,19 @@ import { Moon, Sun, Menu, X } from "lucide-react";
 import { ThemeProvider, useTheme } from "@/components/theme-provider";
 import Inicio from "@/components/sections/Inicio";
 import Territorio from "@/components/sections/Territorio";
-import Hemiciclo from "@/components/sections/Hemiciclo";
-import EscanosCircunscripcion from "@/components/sections/EscanosCircunscripcion";
+import Congreso from "@/components/sections/Congreso";
 import PoderEjecutivo from "@/components/sections/PoderEjecutivo";
+import Elecciones from "@/components/sections/Elecciones";
 import headerBanner from "@assets/1_1778384939563.png";
 
-type Section = "inicio" | "territorio" | "hemiciclo" | "escanos" | "ejecutivo";
+type Section = "inicio" | "territorio" | "congreso" | "ejecutivo" | "elecciones";
 
 const NAV_ITEMS: { id: Section; label: string }[] = [
   { id: "inicio", label: "Inicio" },
   { id: "territorio", label: "Territorio" },
-  { id: "hemiciclo", label: "Hemiciclo" },
-  { id: "escanos", label: "Escaños" },
-  { id: "ejecutivo", label: "Poder Ejecutivo" },
+  { id: "congreso", label: "Congreso" },
+  { id: "ejecutivo", label: "Gobierno" },
+  { id: "elecciones", label: "Elecciones" },
 ];
 
 function ThemeToggle() {
@@ -41,9 +41,9 @@ function AppContent() {
   const SECTION_MAP: Record<Section, React.ReactNode> = {
     inicio: <Inicio onNavigate={(s) => setActive(s as Section)} />,
     territorio: <Territorio />,
-    hemiciclo: <Hemiciclo />,
-    escanos: <EscanosCircunscripcion />,
+    congreso: <Congreso />,
     ejecutivo: <PoderEjecutivo />,
+    elecciones: <Elecciones />,
   };
 
   return (
@@ -55,11 +55,15 @@ function AppContent() {
             data-testid="nav-logo"
             className="flex-shrink-0"
           >
-            <img src={headerBanner} alt="Gobierno de la República de Costa Estrella" className="h-7 w-auto" />
+            <img
+              src={headerBanner}
+              alt="Gobierno de la República de Costa Estrella"
+              className="h-7 w-auto"
+            />
           </button>
 
           <nav className="hidden sm:flex items-center gap-1 flex-1">
-            {NAV_ITEMS.map(item => (
+            {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setActive(item.id)}
@@ -75,10 +79,14 @@ function AppContent() {
             <ThemeToggle />
             <button
               className="sm:hidden p-2 rounded-lg border border-border text-muted-foreground hover:bg-muted/50"
-              onClick={() => setMobileOpen(o => !o)}
+              onClick={() => setMobileOpen((o) => !o)}
               data-testid="mobile-menu-toggle"
             >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {mobileOpen ? (
+                <X className="h-4 w-4" />
+              ) : (
+                <Menu className="h-4 w-4" />
+              )}
             </button>
           </div>
         </div>
@@ -92,10 +100,13 @@ function AppContent() {
               className="sm:hidden border-t border-border bg-background overflow-hidden"
             >
               <div className="px-4 py-2 flex flex-col gap-1">
-                {NAV_ITEMS.map(item => (
+                {NAV_ITEMS.map((item) => (
                   <button
                     key={item.id}
-                    onClick={() => { setActive(item.id); setMobileOpen(false); }}
+                    onClick={() => {
+                      setActive(item.id);
+                      setMobileOpen(false);
+                    }}
                     data-testid={`mobile-nav-${item.id}`}
                     className={`text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors ${active === item.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"}`}
                   >
