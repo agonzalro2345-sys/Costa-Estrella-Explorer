@@ -454,7 +454,7 @@ function RankedPartyList({
       <p className="text-sm font-medium text-muted-foreground mb-2">
         {mode === "votos" ? "Votos por partido" : "Escaños obtenidos"}
       </p>
-      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
         {sorted.map((p) => {
           const value = mode === "votos" ? p.votes : p.seats;
           const pct =
@@ -1009,7 +1009,7 @@ function TerritorialMapView({
                   className="w-full text-sm rounded-lg border border-border bg-transparent pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
-              <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1 custom-scrollbar">
                 {filtered.map((e) => (
                   <CardComponent
                     key={e.name}
@@ -1725,6 +1725,28 @@ export default function Elecciones() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <style>{`
+        .custom-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: hsl(var(--border)) transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: hsl(var(--border));
+          border-radius: 9999px;
+        }
+        .custom-scrollbar:hover::-webkit-scrollbar-thumb {
+          background-color: hsl(var(--primary) / 0.5);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: hsl(var(--primary) / 0.7);
+        }
+      `}</style>
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
           <Vote size={22} />
