@@ -23,7 +23,7 @@ interface InicioProp {
 const stats = [
   {
     label: "Población total",
-    value: "42.907.018",
+    value: "44.623.091",
     icon: Users,
     color: "text-blue-600 dark:text-blue-400",
     bg: "bg-blue-500/10",

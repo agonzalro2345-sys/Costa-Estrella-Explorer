@@ -1,4 +1,4 @@
-import { useState, useMemo, Fragment, useCallback, useRef, useEffect } from "react";
+import { useState, useMemo, useId, Fragment, useCallback, useRef, useEffect } from "react";
 import { Search, ArrowUpDown } from "lucide-react";
 import {
   PARTIES, CONGRESS_SEN, CONGRESS_CAM, PARTY_COLORS,
@@ -7,6 +7,8 @@ import {
   getCircKey, contrastText, type CircunscripcionSeat,
 } from "@/data/costaEstrella";
 import { PartyTooltip, MemberSeatCard, CircPartyTooltip } from "@/components/PartyTooltip";
+import { getOrderedCoordinates, getSeatRadius } from "@/data/hemiciclo";
+import { PARTY_LOGOS } from "@/data/electionAssets";
 import congresoBanner from "@assets/Costa_Estrella_(4)_1778385007802.png";
 
 type Tab    = "sen" | "cam";
@@ -28,35 +30,7 @@ function toSvgId(name: string): string {
   return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "_");
 }
 
-const CIRCLE_R = 6.5;
-const SPACING  = 14;
-const CX = 250, CY = 255, R0 = 60, DR = 26, MESA_R = 7;
-
-function hemiRows(n: number) {
-  const rows: { r: number; count: number }[] = [];
-  let remaining = n, rowIdx = 0;
-  while (remaining > 0) {
-    const r = R0 + rowIdx * DR;
-    const maxInRow = Math.floor(Math.PI * r / SPACING);
-    const inRow = Math.min(maxInRow, remaining);
-    rows.push({ r, count: inRow });
-    remaining -= inRow; rowIdx++;
-  }
-  return rows;
-}
-
-function getOrderedCoordinates(totalSeats: number) {
-  const rows = hemiRows(totalSeats);
-  const coords: { x: number; y: number; angle: number }[] = [];
-  rows.forEach(row => {
-    const step = Math.PI / (row.count + 1);
-    for (let i = 0; i < row.count; i++) {
-      const angle = Math.PI - step * (i + 1);
-      coords.push({ x: CX + row.r * Math.cos(angle), y: CY - row.r * Math.sin(angle), angle });
-    }
-  });
-  return coords.sort((a, b) => b.angle - a.angle);
-}
+const CX = 250, CY = 255, MESA_R = 7;
 
 function buildSeats(tab: Tab) {
   const mesa      = tab === "sen" ? MESA_SEN : MESA_CAM;
@@ -75,7 +49,7 @@ function buildSeats(tab: Tab) {
       x: 0, y: 0,
     }));
   });
-  const coords = getOrderedCoordinates(flat.length);
+  const coords = getOrderedCoordinates(flat.length, CX, CY);
   return flat.map((s, i) => ({ ...s, id: `seat-${i}`, x: coords[i]?.x ?? 0, y: coords[i]?.y ?? 0 }));
 }
 
@@ -90,6 +64,7 @@ function mesaPositions(n: number) {
 }
 
 export default function Congreso() {
+  const logoClipId = useId();
   const [tab,  setTab]  = useState<Tab>("sen");
   const [mode, setMode] = useState<Mode>("hemiciclo");
   const [bloqueFilter, setBloqueFilter] = useState<Bloque | null>(null);
@@ -129,6 +104,7 @@ export default function Congreso() {
   const mesa    = tab === "sen" ? MESA_SEN : MESA_CAM;
   const mesaPos = mesaPositions(mesa.length);
   const total   = tab === "sen" ? 100 : 255;
+  const circleR = getSeatRadius(seats.length);
   const gov = PARTIES.filter(p => p.bloque === "Gobierno").reduce((s,p) => s+(tab==="sen"?p.sen:p.cam), 0);
   const ind = PARTIES.filter(p => p.bloque === "Independientes").reduce((s,p) => s+(tab==="sen"?p.sen:p.cam), 0);
   const opo = PARTIES.filter(p => p.bloque === "Oposición").reduce((s,p) => s+(tab==="sen"?p.sen:p.cam), 0);
@@ -384,7 +360,7 @@ export default function Congreso() {
       {mode === "hemiciclo" && (
         <>
           <div className="bg-card border border-border rounded-xl p-4 mb-6">
-            <svg viewBox="0 0 500 310" className="w-full max-w-2xl mx-auto block"
+            <svg viewBox="0 0 500 310" className="w-full max-w-4xl mx-auto block"
               onMouseMove={handleSvgMouseMove}
               onMouseLeave={() => { setSvgHover(null); setMesaHover(null); }}
               onClick={e => e.stopPropagation()}>
@@ -397,7 +373,7 @@ export default function Congreso() {
                   : seat.color : seat.color;
                 return (
                   <circle key={seat.id} cx={seat.x.toFixed(1)} cy={seat.y.toFixed(1)}
-                    r={isHov ? CIRCLE_R+1 : CIRCLE_R} fill={simColor}
+                    r={isHov ? circleR+1 : circleR} fill={simColor}
                     stroke={isHov?"white":"transparent"} strokeWidth={isHov?"1.5":"0"}
                     opacity={simMode?(votes[seat.sigla]?1:0.25):isFiltered(seat)?0.15:1}
                     style={{ cursor:"pointer", transition:"fill 0.2s, opacity 0.2s" }}
@@ -425,8 +401,55 @@ export default function Congreso() {
                   </g>
                 );
               })}
-              <text x={CX} y={CY+30} textAnchor="middle" fontSize="6.5" fill="currentColor" opacity="0.35">Mesa Directiva</text>
-              <text x={CX} y={CY-25} textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.35">{total} escaños</text>
+              <text x={CX} y={CY+30} textAnchor="middle" fontSize="6.5" className="font-sans fill-current" opacity="0.35">Mesa Directiva</text>
+              {svgHover ? (
+                <>
+                  <defs>
+                    <clipPath id={`${logoClipId}-logo`}>
+                      <rect x={CX - 20} y={CY - 88} width="40" height="40" rx="8" ry="8" />
+                    </clipPath>
+                  </defs>
+                  {PARTY_LOGOS[svgHover.sigla] && (
+                    <>
+                      <rect
+                        x={CX - 20} y={CY - 88} width="40" height="40" rx="8" ry="8"
+                        fill="white" stroke="currentColor" strokeOpacity="0.12"
+                        style={{ pointerEvents: "none" }}
+                      />
+                      <image
+                        href={PARTY_LOGOS[svgHover.sigla]}
+                        x={CX - 20} y={CY - 88}
+                        width="40" height="40"
+                        preserveAspectRatio="xMidYMid slice"
+                        clipPath={`url(#${logoClipId}-logo)`}
+                        style={{ pointerEvents: "none" }}
+                      />
+                    </>
+                  )}
+                  <text
+                    x={CX} y={CY - 36}
+                    textAnchor="middle" fontSize="7"
+                    className="font-sans font-semibold uppercase tracking-wide"
+                    fill={PARTY_COLORS[svgHover.sigla] ?? "currentColor"}
+                    style={{ pointerEvents: "none", letterSpacing: "0.02em" }}
+                  >
+                    {PARTIES.find(p => p.sigla === svgHover.sigla)?.name ?? svgHover.sigla}
+                  </text>
+                  <text
+                    x={CX} y={CY - 16}
+                    textAnchor="middle" fontSize="21"
+                    className="font-sans font-extrabold tabular-nums"
+                    fill={PARTY_COLORS[svgHover.sigla] ?? "currentColor"}
+                    style={{ pointerEvents: "none" }}
+                  >
+                    {tab === "sen"
+                      ? currentParties.find(p => p.sigla === svgHover.sigla)?.sen
+                      : currentParties.find(p => p.sigla === svgHover.sigla)?.cam}
+                  </text>
+                </>
+              ) : (
+                <text x={CX} y={CY-25} textAnchor="middle" fontSize="10" className="font-sans fill-current" opacity="0.35">{total} escaños</text>
+              )}
             </svg>
             <p className="text-center text-xs text-muted-foreground mt-2 min-h-4 truncate px-4">{statusText}</p>
           </div>

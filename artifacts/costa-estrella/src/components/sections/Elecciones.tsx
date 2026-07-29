@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Vote,
@@ -138,9 +138,12 @@ function buildNationalSeats(parties: PartyResult[]) {
 }
 
 function Hemiciclo({ result }: { result: ChamberYearResult }) {
+  const logoClipId = useId();
   const seats = useMemo(() => buildNationalSeats(result.parties), [result]);
   const circleR = useMemo(() => getSeatRadius(seats.length), [seats.length]);
   const [hover, setHover] = useState<{ sigla: string } | null>(null);
+  const hoverParty = hover ? result.parties.find((p) => p.party === hover.sigla) : null;
+  const hoverColor = hover ? partyColor(hover.sigla) : "currentColor";
   return (
     <div className="relative">
       <svg viewBox="0 0 500 300" className="w-full max-w-md mx-auto block">
@@ -151,26 +154,64 @@ function Hemiciclo({ result }: { result: ChamberYearResult }) {
             cy={s.y.toFixed(1)}
             r={hover?.sigla === s.sigla ? circleR + 0.8 : circleR}
             fill={s.color}
-            opacity={hover && hover.sigla !== s.sigla ? 0.25 : 1}
-            style={{ cursor: "pointer", transition: "opacity 0.15s, r 0.15s" }}
+            opacity={hover && hover.sigla !== s.sigla ? 0.22 : 1}
+            style={{ cursor: "pointer", transition: "opacity 0.15s" }}
             onMouseEnter={() => setHover({ sigla: s.sigla })}
             onMouseLeave={() => setHover(null)}
           />
         ))}
-        <text
-          x={CX}
-          y={CY - 10}
-          textAnchor="middle"
-          fontSize="11"
-          fill="currentColor"
-          opacity="0.4"
-        >
-          {result.totalSeats} escaños
-        </text>
+        {hover && hoverParty ? (
+          <>
+            <defs>
+              <clipPath id={`${logoClipId}-logo`}>
+                <rect x={CX - 22} y={CY - 73} width="44" height="44" rx="9" ry="9" />
+              </clipPath>
+            </defs>
+            {PARTY_LOGOS[hover.sigla] && (
+              <>
+                <rect
+                  x={CX - 22} y={CY - 73} width="44" height="44" rx="9" ry="9"
+                  fill="white" stroke="currentColor" strokeOpacity="0.12"
+                  style={{ pointerEvents: "none" }}
+                />
+                <image
+                  href={PARTY_LOGOS[hover.sigla]}
+                  x={CX - 22}
+                  y={CY - 73}
+                  width="44"
+                  height="44"
+                  preserveAspectRatio="xMidYMid slice"
+                  clipPath={`url(#${logoClipId}-logo)`}
+                  style={{ pointerEvents: "none" }}
+                />
+              </>
+            )}
+            <text
+              x={CX} y={CY - 17}
+              textAnchor="middle" fontSize="7.5"
+              className="font-sans font-semibold uppercase tracking-wide"
+              fill={hoverColor} style={{ pointerEvents: "none", letterSpacing: "0.02em" }}
+            >
+              {partyName(hover.sigla)}
+            </text>
+            <text
+              x={CX} y={CY}
+              textAnchor="middle" fontSize="18"
+              className="font-sans font-extrabold tabular-nums"
+              fill={hoverColor} style={{ pointerEvents: "none" }}
+            >
+              {hoverParty.seats}
+            </text>
+          </>
+        ) : (
+          <text x={CX} y={CY - 10} textAnchor="middle" fontSize="11" className="font-sans fill-current" opacity="0.4">
+            {result.totalSeats} escaños
+          </text>
+        )}
       </svg>
       <p className="text-center text-xs text-muted-foreground mt-1 min-h-4">
         {hover
-          ? `${partyName(hover.sigla)} (${hover.sigla})`
+          ? `${partyName(hover.sigla)} · ${hoverParty?.seats ?? ""} escaños`
           : "Distribución de escaños"}
       </p>
     </div>
@@ -187,12 +228,28 @@ function PartyDonut({
   validos: number;
   centerLabel: string;
 }) {
+  const logoClipId = useId();
   const R = 78, STROKE = 30, C = 2 * Math.PI * R;
   const ordered = [...parties].filter((p) => p.votes > 0).sort((a, b) => b.votes - a.votes);
   const candTotal = ordered.reduce((s, p) => s + p.votes, 0);
   const blanco = validos - candTotal;
   const [hover, setHover] = useState<string | null>(null);
   let offset = 0;
+
+  // Si el nombre de algún partido no cabe en el centro de la dona, se usa el
+  // acrónimo para TODOS (nunca se mezcla nombre completo con siglas).
+  const NAME_MAX_CHARS = 16;
+  const useAcronym = useMemo(
+    () => ordered.some((p) => partyName(p.party).length > NAME_MAX_CHARS),
+    [ordered],
+  );
+
+  const hoverParty = hover ? ordered.find((p) => p.party === hover) : null;
+  const hoverColor = hover ? partyColor(hover) : "currentColor";
+  const hoverPct = hoverParty
+    ? pctSobreValidos(hoverParty.votes, candTotal, blanco)
+    : 0;
+  const hoverLabel = hover ? (useAcronym ? hover : partyName(hover)) : "";
 
   return (
     <div className="relative flex flex-col items-center justify-center h-full min-h-[260px]">
@@ -221,14 +278,65 @@ function PartyDonut({
             return el;
           })}
         </g>
-        <text x="110" y="106" textAnchor="middle" fontSize="20" fontWeight="800" fill="currentColor">
-          {hover
-            ? `${pctSobreValidos(ordered.find((p) => p.party === hover)!.votes, candTotal, blanco).toFixed(1)}%`
-            : fmt(validos)}
-        </text>
-        <text x="110" y="124" textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.5">
-          {hover ? hover : centerLabel}
-        </text>
+        {hover && hoverParty ? (
+          <>
+            <defs>
+              <clipPath id={`${logoClipId}-logo`}>
+                <rect x={110 - 12} y={110 - 39} width="24" height="24" rx="6" ry="6" />
+              </clipPath>
+            </defs>
+            {PARTY_LOGOS[hover] && (
+              <>
+                <rect
+                  x={110 - 12} y={110 - 39} width="24" height="24" rx="6" ry="6"
+                  fill="white" stroke="currentColor" strokeOpacity="0.12"
+                  style={{ pointerEvents: "none" }}
+                />
+                <image
+                  href={PARTY_LOGOS[hover]}
+                  x={110 - 12} y={110 - 39}
+                  width="24" height="24"
+                  preserveAspectRatio="xMidYMid slice"
+                  clipPath={`url(#${logoClipId}-logo)`}
+                  style={{ pointerEvents: "none" }}
+                />
+              </>
+            )}
+            <text
+              x="110" y={110 - 6}
+              textAnchor="middle" fontSize="8.5"
+              className="font-sans font-semibold uppercase tracking-wide"
+              fill={hoverColor} style={{ pointerEvents: "none", letterSpacing: "0.02em" }}
+            >
+              {hoverLabel}
+            </text>
+            <text
+              x="110" y={110 + 13}
+              textAnchor="middle" fontSize="18"
+              className="font-sans font-extrabold tabular-nums"
+              fill={hoverColor} style={{ pointerEvents: "none" }}
+            >
+              {hoverPct.toFixed(1)}%
+            </text>
+            <text
+              x="110" y={110 + 29}
+              textAnchor="middle" fontSize="8.5"
+              className="font-sans tabular-nums fill-current"
+              opacity="0.5" style={{ pointerEvents: "none" }}
+            >
+              {fmt(hoverParty.votes)} votos
+            </text>
+          </>
+        ) : (
+          <>
+            <text x="110" y="107" textAnchor="middle" fontSize="20" className="font-sans font-extrabold fill-current">
+              {fmt(validos)}
+            </text>
+            <text x="110" y="125" textAnchor="middle" fontSize="9.5" className="font-sans fill-current" opacity="0.5">
+              {centerLabel}
+            </text>
+          </>
+        )}
       </svg>
     </div>
   );
@@ -268,25 +376,25 @@ function StatCards({
           Votos válidos
         </p>
       </div>
-      {/* Blank: pct prominent, count secondary */}
+      {/* Blank: pct, count (above label), label */}
       <div className="bg-card border border-border rounded-xl p-3 text-center">
         <p className="text-base font-bold tabular-nums">
           {blancoPct.toFixed(2)}%
         </p>
+        <p className="text-[11px] tabular-nums text-foreground font-semibold mt-0.5">{fmt(blanco)}</p>
         <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">
           Votos en blanco
         </p>
-        <p className="text-[11px] tabular-nums text-muted-foreground mt-1">{fmt(blanco)}</p>
       </div>
-      {/* Null: pct prominent, count secondary */}
+      {/* Null: pct, count (above label), label */}
       <div className="bg-card border border-border rounded-xl p-3 text-center">
         <p className="text-base font-bold tabular-nums">
           {nuloPct.toFixed(2)}%
         </p>
+        <p className="text-[11px] tabular-nums text-foreground font-semibold mt-0.5">{fmt(nulo)}</p>
         <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">
           Votos nulos
         </p>
-        <p className="text-[11px] tabular-nums text-muted-foreground mt-1">{fmt(nulo)}</p>
       </div>
       {/* Participation with visual bar */}
       <div className="bg-card border border-border rounded-xl p-3 col-span-2 sm:col-span-3 lg:col-span-1">
@@ -370,11 +478,6 @@ function RankedPartyList({
                     {partyName(p.party)}
                   </span>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    {mode === "votos" && p.seats > 0 && (
-                      <span className="tabular-nums text-primary font-semibold">
-                        {p.seats} esc.
-                      </span>
-                    )}
                     <span className="tabular-nums text-muted-foreground">
                       {mode === "votos" ? fmt(p.votes) : `${p.seats} esc.`}
                     </span>
@@ -1003,6 +1106,7 @@ function CandidateCard({
   candTotal,
   blanco,
   isWinner,
+  badge,
 }: {
   candidatura: string;
   coalicion: string;
@@ -1010,6 +1114,7 @@ function CandidateCard({
   candTotal: number;
   blanco: number;
   isWinner: boolean;
+  badge?: "elected" | "runoff";
 }) {
   const { presidente, vicepresidente } = parseCandidatura(candidatura);
   const { label: coalLabel, siglas } = parseCoalicion(coalicion);
@@ -1084,6 +1189,17 @@ function CandidateCard({
         )}
         <span className="truncate">{coalLabel}</span>
       </div>
+
+      {badge === "elected" && (
+        <div className="mt-2.5 flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-400 text-[9px] font-extrabold uppercase tracking-widest">
+          🏆 Presidente Electo
+        </div>
+      )}
+      {badge === "runoff" && (
+        <div className="mt-2.5 flex items-center justify-center gap-1 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-400 text-[9px] font-extrabold uppercase tracking-widest">
+          → 2.ª Vuelta
+        </div>
+      )}
     </motion.div>
   );
 }
@@ -1212,6 +1328,13 @@ function PresidentialRound({ result }: { result: PresidentialRoundResult }) {
   );
   const groups = useMemo(() => buildPresidentialGroups(result), [result]);
 
+  // Determinar si hay ganador con mayoría absoluta (>50 % de válidos)
+  const topVotePct = useMemo(
+    () => ordered.length > 0 ? pctSobreValidos(ordered[0].votes, candTotal, result.blanco) : 0,
+    [ordered, candTotal, result.blanco],
+  );
+  const hasOutrightWinner = topVotePct > 50;
+
   function handleTabChange(t: PresMainTab) {
     setMainTab(t);
     setSelectedRegion(null);
@@ -1260,7 +1383,14 @@ function PresidentialRound({ result }: { result: PresidentialRoundResult }) {
                   votes={c.votes}
                   candTotal={candTotal}
                   blanco={result.blanco}
-                  isWinner={i === 0}
+                  isWinner={hasOutrightWinner && i === 0}
+                  badge={
+                    hasOutrightWinner && i === 0
+                      ? "elected"
+                      : !hasOutrightWinner && i < 2
+                      ? "runoff"
+                      : undefined
+                  }
                 />
               ))}
             </div>
