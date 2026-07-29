@@ -608,7 +608,7 @@ export default function Territorio() {
                               style={{
                                 background: isSelected
                                   ? "#ff0059"
-                                  : "var(--primary)",
+                                  : "hsl(var(--primary))",
                               }}
                             />
                           </div>
