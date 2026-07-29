@@ -18,7 +18,7 @@ function asset(filename: string): string {
 export const PARTY_LOGOS: Record<string, string> = {
   PSD: asset("PS_(2)_1778386469273.png"),
   PC: asset("Copia_de_PS_(1)_1778386469272.png"),
-  PL: asset("Partido_Liberal_(1)_1778386469273.png"),
+  PL: asset("Copia de PS (1).png"),
   PE: asset("Copia_de_PS_(2)_1778386469271.png"),
   PV: asset("Copia_de_PS_1778386469273.png"),
   PDC: asset("Copia_de_PS_(6)_1778386469270.png"),

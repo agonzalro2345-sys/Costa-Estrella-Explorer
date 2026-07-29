@@ -1,6 +1,13 @@
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Vote, Landmark, Users2, Search, ArrowLeft, ChevronRight } from "lucide-react";
+import {
+  Vote,
+  Landmark,
+  Users2,
+  Search,
+  ArrowLeft,
+  ChevronRight,
+} from "lucide-react";
 import {
   PARTIES,
   PARTY_COLORS,
@@ -28,7 +35,10 @@ import {
   type PresidentialRoundResult,
   type PresidentialRegionResult,
 } from "@/data/elecciones";
-import { ProvinceMap, NON_MAP_CIRCUNSCRIPCIONES } from "@/data/CostaEstrellaMap";
+import {
+  ProvinceMap,
+  NON_MAP_CIRCUNSCRIPCIONES,
+} from "@/data/CostaEstrellaMap";
 import {
   PARTY_LOGOS,
   findCandidatePhoto,
@@ -49,7 +59,11 @@ function partyColor(sigla: string): string {
   return PARTY_COLORS[sigla] || OTHER_PARTY_COLORS[sigla] || "#94a3b8";
 }
 function partyName(sigla: string): string {
-  return PARTIES.find((p) => p.sigla === sigla)?.name || OTHER_PARTY_NAMES[sigla] || sigla;
+  return (
+    PARTIES.find((p) => p.sigla === sigla)?.name ||
+    OTHER_PARTY_NAMES[sigla] ||
+    sigla
+  );
 }
 function orderIdx(sigla: string): number {
   const i = PARTY_ORDER.indexOf(sigla);
@@ -60,7 +74,11 @@ function winnerOf(parties: PartyResult[]): PartyResult | null {
   return [...parties].sort((a, b) => b.votes - a.votes)[0];
 }
 function normalizeSearch(s: string): string {
-  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 }
 
 // ─────────────────────────── Insignia de partido ───────────────────────────
@@ -82,7 +100,13 @@ function PartyBadge({ sigla, size = 22 }: { sigla: string; size?: number }) {
   return (
     <span
       className="inline-flex items-center justify-center rounded text-[11px] font-bold flex-shrink-0"
-      style={{ height: size, minWidth: size * 1.6, padding: "0 6px", backgroundColor: bg, color: fg }}
+      style={{
+        height: size,
+        minWidth: size * 1.6,
+        padding: "0 6px",
+        backgroundColor: bg,
+        color: fg,
+      }}
     >
       {sigla}
     </span>
@@ -90,47 +114,31 @@ function PartyBadge({ sigla, size = 22 }: { sigla: string; size?: number }) {
 }
 
 // ─────────────────────────── Hemiciclo ───────────────────────────
-const CX = 250, CY = 255, R0 = 60, DR = 26, SPACING = 14, CIRCLE_R = 6.5;
-
-function hemiRows(n: number) {
-  const rows: { r: number; count: number }[] = [];
-  let remaining = n, rowIdx = 0;
-  while (remaining > 0) {
-    const r = R0 + rowIdx * DR;
-    const maxInRow = Math.floor((Math.PI * r) / SPACING);
-    const inRow = Math.min(maxInRow, remaining);
-    rows.push({ r, count: inRow });
-    remaining -= inRow; rowIdx++;
-  }
-  return rows;
-}
-
-function getOrderedCoordinates(totalSeats: number) {
-  const rows = hemiRows(totalSeats);
-  const coords: { x: number; y: number; angle: number }[] = [];
-  rows.forEach((row) => {
-    const step = Math.PI / (row.count + 1);
-    for (let i = 0; i < row.count; i++) {
-      const angle = Math.PI - step * (i + 1);
-      coords.push({ x: CX + row.r * Math.cos(angle), y: CY - row.r * Math.sin(angle), angle });
-    }
-  });
-  return coords.sort((a, b) => b.angle - a.angle);
-}
+const CX = 250,
+  CY = 255;
 
 function buildNationalSeats(parties: PartyResult[]) {
   const ordered = [...parties]
     .filter((p) => p.seats > 0)
     .sort((a, b) => orderIdx(a.party) - orderIdx(b.party));
   const flat = ordered.flatMap((p) =>
-    Array.from({ length: p.seats }, () => ({ sigla: p.party, color: partyColor(p.party) }))
+    Array.from({ length: p.seats }, () => ({
+      sigla: p.party,
+      color: partyColor(p.party),
+    })),
   );
-  const coords = getOrderedCoordinates(flat.length);
-  return flat.map((s, i) => ({ ...s, id: `s-${i}`, x: coords[i]?.x ?? 0, y: coords[i]?.y ?? 0 }));
+  const coords = getOrderedCoordinates(flat.length, CX, CY);
+  return flat.map((s, i) => ({
+    ...s,
+    id: `s-${i}`,
+    x: coords[i]?.x ?? 0,
+    y: coords[i]?.y ?? 0,
+  }));
 }
 
 function Hemiciclo({ result }: { result: ChamberYearResult }) {
   const seats = useMemo(() => buildNationalSeats(result.parties), [result]);
+  const circleR = useMemo(() => getSeatRadius(seats.length), [seats.length]);
   const [hover, setHover] = useState<{ sigla: string } | null>(null);
   return (
     <div className="relative">
@@ -140,7 +148,7 @@ function Hemiciclo({ result }: { result: ChamberYearResult }) {
             key={s.id}
             cx={s.x.toFixed(1)}
             cy={s.y.toFixed(1)}
-            r={hover?.sigla === s.sigla ? CIRCLE_R + 0.8 : CIRCLE_R}
+            r={hover?.sigla === s.sigla ? circleR + 0.8 : circleR}
             fill={s.color}
             opacity={hover && hover.sigla !== s.sigla ? 0.25 : 1}
             style={{ cursor: "pointer", transition: "opacity 0.15s, r 0.15s" }}
@@ -148,12 +156,21 @@ function Hemiciclo({ result }: { result: ChamberYearResult }) {
             onMouseLeave={() => setHover(null)}
           />
         ))}
-        <text x={CX} y={CY - 10} textAnchor="middle" fontSize="11" fill="currentColor" opacity="0.4">
+        <text
+          x={CX}
+          y={CY - 10}
+          textAnchor="middle"
+          fontSize="11"
+          fill="currentColor"
+          opacity="0.4"
+        >
           {result.totalSeats} escaños
         </text>
       </svg>
       <p className="text-center text-xs text-muted-foreground mt-1 min-h-4">
-        {hover ? `${partyName(hover.sigla)} (${hover.sigla})` : "Distribución de escaños"}
+        {hover
+          ? `${partyName(hover.sigla)} (${hover.sigla})`
+          : "Distribución de escaños"}
       </p>
     </div>
   );
@@ -175,9 +192,10 @@ function PartyDonut({
   const blanco = validos - candTotal;
   const [hover, setHover] = useState<string | null>(null);
   let offset = 0;
+
   return (
-    <div className="relative">
-      <svg viewBox="0 0 220 220" className="w-full max-w-[220px] mx-auto block">
+    <div className="relative flex flex-col items-center justify-center h-full min-h-[260px]">
+      <svg viewBox="0 0 220 220" className="w-full max-w-[280px] mx-auto block">
         <circle cx={110} cy={110} r={R} fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth={STROKE} />
         <g transform="rotate(-90 110 110)">
           {ordered.map((p) => {
@@ -231,31 +249,59 @@ function StatCards({
   const emitidos = votosEmitidos(candTotal, blanco, nulo);
   const part = participacion(emitidos, censo);
   const blancoPct = pctSobreValidos(blanco, candTotal, blanco);
+  const nuloPct = emitidos > 0 ? (nulo / emitidos) * 100 : 0;
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
       <div className="bg-card border border-border rounded-xl p-3 text-center">
         <p className="text-base font-bold tabular-nums">{fmt(censo)}</p>
-        <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">Censo electoral</p>
+        <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">
+          Censo electoral
+        </p>
       </div>
       <div className="bg-card border border-border rounded-xl p-3 text-center">
-        <p className="text-base font-bold tabular-nums text-primary">{fmt(validos)}</p>
-        <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">Votos válidos</p>
+        <p className="text-base font-bold tabular-nums text-primary">
+          {fmt(validos)}
+        </p>
+        <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">
+          Votos válidos
+        </p>
       </div>
+      {/* Blank: pct prominent, count secondary */}
       <div className="bg-card border border-border rounded-xl p-3 text-center">
-        <p className="text-base font-bold tabular-nums">{blancoPct.toFixed(2)}%</p>
-        <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">Votos en blanco</p>
+        <p className="text-base font-bold tabular-nums">
+          {blancoPct.toFixed(2)}%
+        </p>
+        <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">
+          Votos en blanco
+        </p>
+        <p className="text-[11px] tabular-nums text-muted-foreground mt-1">{fmt(blanco)}</p>
+      </div>
+      {/* Null: pct prominent, count secondary */}
+      <div className="bg-card border border-border rounded-xl p-3 text-center">
+        <p className="text-base font-bold tabular-nums">
+          {nuloPct.toFixed(2)}%
+        </p>
+        <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mt-0.5">
+          Votos nulos
+        </p>
+        <p className="text-[11px] tabular-nums text-muted-foreground mt-1">{fmt(nulo)}</p>
       </div>
       {/* Participation with visual bar */}
-      <div className="bg-card border border-border rounded-xl p-3 col-span-2 sm:col-span-1">
+      <div className="bg-card border border-border rounded-xl p-3 col-span-2 sm:col-span-3 lg:col-span-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">Participación</p>
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
+            Participación
+          </p>
           <p className="text-base font-bold tabular-nums">{part.toFixed(1)}%</p>
         </div>
         <div className="mt-2 h-2 rounded-full bg-muted overflow-hidden">
           <div
             className="h-full rounded-full transition-all"
-            style={{ width: `${Math.min(part, 100)}%`, backgroundColor: "hsl(var(--primary))" }}
+            style={{
+              width: `${Math.min(part, 100)}%`,
+              backgroundColor: "hsl(var(--primary))",
+            }}
           />
         </div>
         <p className="text-[10px] text-muted-foreground mt-1 tabular-nums">
@@ -279,12 +325,19 @@ function RankedPartyList({
   candTotal: number;
   blanco: number;
 }) {
-  const totalSeats = useMemo(() => parties.reduce((s, p) => s + p.seats, 0), [parties]);
+  const totalSeats = useMemo(
+    () => parties.reduce((s, p) => s + p.seats, 0),
+    [parties],
+  );
   const validos = votosValidos(candTotal, blanco);
 
   const sorted = useMemo(() => {
-    const filtered = parties.filter((p) => (mode === "votos" ? p.votes > 0 : p.seats > 0));
-    return filtered.sort((a, b) => (mode === "votos" ? b.votes - a.votes : b.seats - a.seats));
+    const filtered = parties.filter((p) =>
+      mode === "votos" ? p.votes > 0 : p.seats > 0,
+    );
+    return filtered.sort((a, b) =>
+      mode === "votos" ? b.votes - a.votes : b.seats - a.seats,
+    );
   }, [parties, mode]);
 
   return (
@@ -298,7 +351,9 @@ function RankedPartyList({
           const pct =
             mode === "votos"
               ? pctSobreValidos(p.votes, candTotal, blanco)
-              : totalSeats ? (p.seats / totalSeats) * 100 : 0;
+              : totalSeats
+                ? (p.seats / totalSeats) * 100
+                : 0;
           // Bar over 100% of valid votes / total seats
           const barPct =
             mode === "votos"
@@ -310,10 +365,14 @@ function RankedPartyList({
               <PartyBadge sigla={p.party} size={20} />
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between text-xs mb-0.5 gap-2">
-                  <span className="truncate font-medium">{partyName(p.party)}</span>
+                  <span className="truncate font-medium">
+                    {partyName(p.party)}
+                  </span>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {mode === "votos" && p.seats > 0 && (
-                      <span className="tabular-nums text-primary font-semibold">{p.seats} esc.</span>
+                      <span className="tabular-nums text-primary font-semibold">
+                        {p.seats} esc.
+                      </span>
                     )}
                     <span className="tabular-nums text-muted-foreground">
                       {mode === "votos" ? fmt(p.votes) : `${p.seats} esc.`}
@@ -323,7 +382,10 @@ function RankedPartyList({
                 <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                   <div
                     className="h-full rounded-full"
-                    style={{ width: `${barPct}%`, backgroundColor: partyColor(p.party) }}
+                    style={{
+                      width: `${barPct}%`,
+                      backgroundColor: partyColor(p.party),
+                    }}
                   />
                 </div>
               </div>
@@ -348,10 +410,17 @@ function NationalResultPanel({ result }: { result: ChamberYearResult }) {
     <div className="bg-card border border-border rounded-xl p-4">
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
         <p className="text-sm font-medium text-muted-foreground">
-          {mode === "votos" ? "Votos por partido (s/válidos)" : "Escaños obtenidos"}
+          {mode === "votos"
+            ? "Votos por partido (s/válidos)"
+            : "Escaños obtenidos"}
         </p>
         <div className="flex rounded-lg border border-border overflow-hidden text-xs flex-shrink-0">
-          {([["votos", "Votos"], ["escanos", "Escaños"]] as [VoteSeatMode, string][]).map(([m, label]) => (
+          {(
+            [
+              ["votos", "Votos"],
+              ["escanos", "Escaños"],
+            ] as [VoteSeatMode, string][]
+          ).map(([m, label]) => (
             <button
               key={m}
               onClick={() => setMode(m)}
@@ -362,7 +431,7 @@ function NationalResultPanel({ result }: { result: ChamberYearResult }) {
           ))}
         </div>
       </div>
-      <div className="grid sm:grid-cols-2 gap-6">
+      <div className="grid sm:grid-cols-2 gap-6 items-center">
         {mode === "votos" ? (
           <PartyDonut parties={result.parties} validos={validos} centerLabel="votos válidos" />
         ) : (
@@ -407,10 +476,16 @@ interface TerritorialGroup {
 }
 
 // ─────────────────────────── Builders de grupos territoriales ───────────────────────────
-function buildLegislativeGroups(chamber: Chamber, result: ChamberYearResult): TerritorialGroup[] {
+function buildLegislativeGroups(
+  chamber: Chamber,
+  result: ChamberYearResult,
+): TerritorialGroup[] {
   const entries = Object.entries(result.circunscripciones);
 
-  function toEntry([name, c]: [string, CircunscripcionResult]): TerritorialEntry {
+  function toEntry([name, c]: [
+    string,
+    CircunscripcionResult,
+  ]): TerritorialEntry {
     const winner = winnerOf(c.parties);
     const cTotal = candVotesTotal(c.parties);
     const seatSum = c.parties.reduce((s, p) => s + p.seats, 0);
@@ -427,33 +502,75 @@ function buildLegislativeGroups(chamber: Chamber, result: ChamberYearResult): Te
   }
 
   if (chamber === "sen") {
-    const provincial = entries.filter(([name]) => name !== "Circ. Nacional").map(toEntry);
-    const nacional = entries.filter(([name]) => name === "Circ. Nacional").map(toEntry);
+    const provincial = entries
+      .filter(([name]) => name !== "Circ. Nacional")
+      .map(toEntry);
+    const nacional = entries
+      .filter(([name]) => name === "Circ. Nacional")
+      .map(toEntry);
     return [
-      { key: "prov", title: "Circunscripciones provinciales", subtitle: "3 escaños por provincia", mappable: true, entries: provincial },
-      { key: "nac", title: "Circunscripción Nacional", subtitle: "Escaños asignados en papeleta nacional única", mappable: false, entries: nacional },
+      {
+        key: "prov",
+        title: "Circunscripciones provinciales",
+        subtitle: "3 escaños por provincia",
+        mappable: true,
+        entries: provincial,
+      },
+      {
+        key: "nac",
+        title: "Circunscripción Nacional",
+        subtitle: "Escaños asignados en papeleta nacional única",
+        mappable: false,
+        entries: nacional,
+      },
     ];
   }
 
-  const provincial = entries.filter(([name]) => !NON_MAP_CIRCUNSCRIPCIONES.has(name)).map(toEntry);
-  const internacional = entries.filter(([name]) => name === "Internacional").map(toEntry);
+  const provincial = entries
+    .filter(([name]) => !NON_MAP_CIRCUNSCRIPCIONES.has(name))
+    .map(toEntry);
+  const internacional = entries
+    .filter(([name]) => name === "Internacional")
+    .map(toEntry);
   const indigena = entries.filter(([name]) => name === "Indígena").map(toEntry);
   return [
-    { key: "prov", title: "Circunscripciones territoriales", subtitle: "Provincias + Reunión (D.C.)", mappable: true, entries: provincial },
-    { key: "ext", title: "Internacional", mappable: false, entries: internacional },
+    {
+      key: "prov",
+      title: "Circunscripciones territoriales",
+      subtitle: "Provincias + Reunión (D.C.)",
+      mappable: true,
+      entries: provincial,
+    },
+    {
+      key: "ext",
+      title: "Internacional",
+      mappable: false,
+      entries: internacional,
+    },
     { key: "ind", title: "Indígena", mappable: false, entries: indigena },
   ];
 }
 
-function buildPresidentialGroups(result: PresidentialRoundResult): TerritorialGroup[] {
+function buildPresidentialGroups(
+  result: PresidentialRoundResult,
+): TerritorialGroup[] {
   const entries = Object.entries(result.regiones);
 
-  function toEntry([name, d]: [string, PresidentialRegionResult]): TerritorialEntry {
+  function toEntry([name, d]: [
+    string,
+    PresidentialRegionResult,
+  ]): TerritorialEntry {
     const winner = [...d.candidatos].sort((a, b) => b.votes - a.votes)[0];
     const cTotal = d.candidatos.reduce((s, c) => s + c.votes, 0);
-    const parsed = winner ? parseCoalicion(winner.coalicion) : { label: "", siglas: [] as string[] };
-    const coalAsset = parsed.label ? findCoalitionAsset(parsed.label) : undefined;
-    const color = coalAsset?.color ?? (parsed.siglas.length ? partyColor(parsed.siglas[0]) : "#94a3b8");
+    const parsed = winner
+      ? parseCoalicion(winner.coalicion)
+      : { label: "", siglas: [] as string[] };
+    const coalAsset = parsed.label
+      ? findCoalitionAsset(parsed.label)
+      : undefined;
+    const color =
+      coalAsset?.color ??
+      (parsed.siglas.length ? partyColor(parsed.siglas[0]) : "#94a3b8");
     const { presidente, vicepresidente } = winner
       ? parseCandidatura(winner.candidatura)
       : { presidente: "", vicepresidente: "" };
@@ -468,14 +585,18 @@ function buildPresidentialGroups(result: PresidentialRoundResult): TerritorialGr
       presidente,
       vicepresidente,
       photoPresidente: presidente ? findCandidatePhoto(presidente) : undefined,
-      photoVice: vicepresidente ? findCandidatePhoto(vicepresidente) : undefined,
+      photoVice: vicepresidente
+        ? findCandidatePhoto(vicepresidente)
+        : undefined,
     };
   }
 
   const geo = entries.filter(([name]) => name !== "Internacional").map(toEntry);
-  const intl = entries.filter(([name]) => name === "Internacional").map(toEntry);
+  const intl = entries
+    .filter(([name]) => name === "Internacional")
+    .map(toEntry);
   return [
-    { key: "geo", title: "Regiones", mappable: true, entries: geo },
+    { key: "geo", title: "Provincias", mappable: true, entries: geo },
     { key: "ext", title: "Internacional", mappable: false, entries: intl },
   ];
 }
@@ -508,16 +629,26 @@ function LegTerritorialCard({
         <span className="text-[11px] text-muted-foreground tabular-nums">Censo {fmt(e.censo)}</span>
       </div>
       {e.winnerSigla ? (
-        <div className="flex items-center gap-2">
-          <PartyBadge sigla={e.winnerSigla} size={30} />
-          <span className="text-xs font-semibold flex-1 min-w-0 truncate">{partyName(e.winnerSigla)}</span>
-          <div className="text-right flex-shrink-0">
-            <p className="text-sm font-bold tabular-nums">{fmt(e.votes)}</p>
-            <p className="text-[11px] text-muted-foreground tabular-nums">
-              {e.pct.toFixed(1)}%{e.seats !== undefined ? ` · ${e.seats} esc.` : ""}
-            </p>
+        <>
+          <div className="flex items-center gap-2 mb-1.5">
+            <PartyBadge sigla={e.winnerSigla} size={30} />
+            <span className="text-xs font-semibold flex-1 min-w-0 truncate">{partyName(e.winnerSigla)}</span>
+            <div className="text-right flex-shrink-0">
+              <p className="text-sm font-bold tabular-nums">{fmt(e.votes)}</p>
+              <p className="text-[11px] text-muted-foreground tabular-nums">
+                {e.pct.toFixed(1)}%{e.seats !== undefined ? ` · ${e.seats} esc.` : ""}
+              </p>
+            </div>
           </div>
-        </div>
+
+          {/* Barra de porcentaje añadida */}
+          <div className="h-1 rounded-full bg-muted overflow-hidden mt-1">
+            <div
+              className="h-full rounded-full transition-all"
+              style={{ width: `${e.pct}%`, backgroundColor: e.color }}
+            />
+          </div>
+        </>
       ) : (
         <div className="flex items-center justify-between">
           <span className="text-xs text-muted-foreground">Sin datos</span>
@@ -561,8 +692,12 @@ function PresTerritorialCard({
       <div className="flex items-center justify-between mb-2">
         <span className="text-sm font-semibold">{e.name}</span>
         <div className="flex items-center gap-1">
-          <span className="text-[11px] text-muted-foreground tabular-nums">Censo {fmt(e.censo)}</span>
-          {onClick && <ChevronRight size={12} className="text-primary flex-shrink-0" />}
+          <span className="text-[11px] text-muted-foreground tabular-nums">
+            Censo {fmt(e.censo)}
+          </span>
+          {onClick && (
+            <ChevronRight size={12} className="text-primary flex-shrink-0" />
+          )}
         </div>
       </div>
 
@@ -582,10 +717,14 @@ function PresTerritorialCard({
                 style={{ backgroundColor: e.color }}
               />
             )}
-            <span className="text-xs font-bold flex-1 min-w-0 truncate">{e.coalicionLabel}</span>
+            <span className="text-xs font-bold flex-1 min-w-0 truncate">
+              {e.coalicionLabel}
+            </span>
             <div className="text-right flex-shrink-0">
               <p className="text-sm font-bold tabular-nums">{fmt(e.votes)}</p>
-              <p className="text-[11px] text-muted-foreground tabular-nums">{e.pct.toFixed(1)}%</p>
+              <p className="text-[11px] text-muted-foreground tabular-nums">
+                {e.pct.toFixed(1)}%
+              </p>
             </div>
           </div>
 
@@ -602,24 +741,56 @@ function PresTerritorialCard({
             <div className="flex items-center gap-2">
               <div className="flex flex-shrink-0">
                 {e.photoPresidente ? (
-                  <img src={e.photoPresidente} alt={e.presidente} className="w-7 h-7 rounded-full object-cover ring-2 ring-background" />
+                  <img
+                    src={e.photoPresidente}
+                    alt={e.presidente}
+                    className="w-7 h-7 rounded-full object-cover"
+                  />
                 ) : (
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-[9px] font-bold ring-2 ring-background" style={{ backgroundColor: e.color, color: contrastText(e.color) }}>
-                    {e.presidente.split(" ").slice(0, 2).map(w => w[0]).join("")}
+                  <div
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-[9px] font-bold ring-2 ring-background"
+                    style={{
+                      backgroundColor: e.color,
+                      color: contrastText(e.color),
+                    }}
+                  >
+                    {e.presidente
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((w) => w[0])
+                      .join("")}
                   </div>
                 )}
                 {e.photoVice ? (
-                  <img src={e.photoVice} alt={e.vicepresidente} className="w-5 h-5 rounded-full object-cover ring-2 ring-background -ml-2 mt-2" />
+                  <img
+                    src={e.photoVice}
+                    alt={e.vicepresidente}
+                    className="w-5 h-5 rounded-full object-cover -ml-2 mt-2"
+                  />
                 ) : e.vicepresidente ? (
-                  <div className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold ring-2 ring-background -ml-2 mt-2" style={{ backgroundColor: e.color, color: contrastText(e.color) }}>
-                    {e.vicepresidente.split(" ").slice(0, 2).map(w => w[0]).join("")}
+                  <div
+                    className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold ring-2 ring-background -ml-2 mt-2"
+                    style={{
+                      backgroundColor: e.color,
+                      color: contrastText(e.color),
+                    }}
+                  >
+                    {e.vicepresidente
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((w) => w[0])
+                      .join("")}
                   </div>
                 ) : null}
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-medium truncate">Pte. {e.presidente}</p>
+                <p className="text-[10px] font-medium truncate">
+                  Pte. {e.presidente}
+                </p>
                 {e.vicepresidente && (
-                  <p className="text-[10px] text-muted-foreground truncate">Vpte. {e.vicepresidente}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">
+                    Vpte. {e.vicepresidente}
+                  </p>
                 )}
               </div>
             </div>
@@ -642,7 +813,10 @@ function TerritorialMapView({
   isPresidential?: boolean;
   onSelectCirc?: (name: string) => void;
 }) {
-  const visible = useMemo(() => groups.filter((g) => g.entries.length > 0), [groups]);
+  const visible = useMemo(
+    () => groups.filter((g) => g.entries.length > 0),
+    [groups],
+  );
   const [tab, setTab] = useState(0);
   const [search, setSearch] = useState("");
   const [hovered, setHovered] = useState<string | null>(null);
@@ -652,9 +826,12 @@ function TerritorialMapView({
 
   if (!group) return null;
 
-  const filtered = group.entries.filter((e) => normalizeSearch(e.name).includes(normalizeSearch(search)));
+  const filtered = group.entries.filter((e) =>
+    normalizeSearch(e.name).includes(normalizeSearch(search)),
+  );
   // Provinces with data: use their color; provinces with no data: slate-700 for dark-mode visibility
-  const colorFor = (name: string) => group.entries.find((e) => e.name === name)?.color ?? "#334155";
+  const colorFor = (name: string) =>
+    group.entries.find((e) => e.name === name)?.color ?? "#334155";
 
   function handleTab(i: number) {
     setTab(i);
@@ -662,12 +839,16 @@ function TerritorialMapView({
     setHovered(null);
   }
 
-  const CardComponent = isPresidential ? PresTerritorialCard : LegTerritorialCard;
+  const CardComponent = isPresidential
+    ? PresTerritorialCard
+    : LegTerritorialCard;
 
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden mt-4">
       <div className="flex items-center justify-between px-3 pt-3">
-        <p className="text-sm font-medium text-muted-foreground">Resultados por circunscripción</p>
+        <p className="text-sm font-medium text-muted-foreground">
+          Resultados por circunscripción
+        </p>
       </div>
       {visible.length > 1 && (
         <div className="flex gap-1 px-3 pt-2 border-b border-border">
@@ -676,7 +857,9 @@ function TerritorialMapView({
               key={g.key}
               onClick={() => handleTab(i)}
               className={`px-3 py-1.5 text-xs font-medium border-b-2 -mb-px transition-all ${
-                i === activeIdx ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                i === activeIdx
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               {g.title}
@@ -686,7 +869,9 @@ function TerritorialMapView({
       )}
 
       <div className="p-4">
-        {group.subtitle && <p className="text-xs text-muted-foreground mb-3">{group.subtitle}</p>}
+        {group.subtitle && (
+          <p className="text-xs text-muted-foreground mb-3">{group.subtitle}</p>
+        )}
 
         {group.mappable ? (
           <div className="grid md:grid-cols-2 gap-4">
@@ -697,7 +882,10 @@ function TerritorialMapView({
                 onHover={setHovered}
                 onSelect={(name) => {
                   setHovered(name);
-                  if (onSelectCirc && group.entries.some((e) => e.name === name)) {
+                  if (
+                    onSelectCirc &&
+                    group.entries.some((e) => e.name === name)
+                  ) {
                     onSelectCirc(name);
                   }
                 }}
@@ -706,7 +894,10 @@ function TerritorialMapView({
             </div>
             <div>
               <div className="relative mb-2">
-                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Search
+                  size={14}
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -722,11 +913,15 @@ function TerritorialMapView({
                     isHovered={hovered === e.name}
                     onMouseEnter={() => setHovered(e.name)}
                     onMouseLeave={() => setHovered(null)}
-                    onClick={onSelectCirc ? () => onSelectCirc(e.name) : undefined}
+                    onClick={
+                      onSelectCirc ? () => onSelectCirc(e.name) : undefined
+                    }
                   />
                 ))}
                 {!filtered.length && (
-                  <p className="text-xs text-muted-foreground text-center py-6">Sin resultados para "{search}"</p>
+                  <p className="text-xs text-muted-foreground text-center py-6">
+                    Sin resultados para "{search}"
+                  </p>
                 )}
               </div>
             </div>
@@ -777,14 +972,20 @@ function CandidateAvatar({
         alt={name}
         title={name}
         style={{ width: size, height: size }}
-        className="rounded-full object-cover ring-4 ring-background shadow-md flex-shrink-0"
+        className="rounded-full object-cover shadow-md flex-shrink-0"
       />
     );
   }
   return (
     <div
-      className="rounded-full flex items-center justify-center font-black ring-4 ring-background shadow-md flex-shrink-0"
-      style={{ width: size, height: size, backgroundColor: color, color: contrastText(color), fontSize: size * 0.34 }}
+      className="rounded-full flex items-center justify-center font-black shadow-md flex-shrink-0"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: color,
+        color: contrastText(color),
+        fontSize: size * 0.34,
+      }}
       title={name}
     >
       {initials}
@@ -812,7 +1013,8 @@ function CandidateCard({
   const { presidente, vicepresidente } = parseCandidatura(candidatura);
   const { label: coalLabel, siglas } = parseCoalicion(coalicion);
   const coalAsset = findCoalitionAsset(coalLabel);
-  const color = coalAsset?.color ?? (siglas.length ? partyColor(siglas[0]) : "#64748b");
+  const color =
+    coalAsset?.color ?? (siglas.length ? partyColor(siglas[0]) : "#64748b");
   const votePct = pctSobreValidos(votes, candTotal, blanco);
   // Bar height proportional to % of valid votes (100% base)
   const barPct = Math.max(4, votePct);
@@ -825,24 +1027,47 @@ function CandidateCard({
       animate={{ opacity: 1, y: 0 }}
       className={`flex flex-col items-center text-center px-2 py-4 rounded-2xl border transition-all ${isWinner ? "border-primary/40 bg-primary/5" : "border-border bg-card"}`}
     >
-      <p className="text-lg md:text-xl font-black tabular-nums leading-tight">{fmt(votes)}</p>
-      <p className="text-[11px] font-semibold text-muted-foreground -mt-0.5">{votePct.toFixed(2)} %</p>
+      <p className="text-lg md:text-xl font-black tabular-nums leading-tight">
+        {fmt(votes)}
+      </p>
+      <p className="text-[11px] font-semibold text-muted-foreground -mt-0.5">
+        {votePct.toFixed(2)} %
+      </p>
 
-      <div className="relative w-full flex justify-center items-end mt-3" style={{ height: 132 }}>
+      <div
+        className="relative w-full flex justify-center items-end mt-3"
+        style={{ height: 132 }}
+      >
         <div
           className="w-16 md:w-20 rounded-t-xl transition-all"
-          style={{ height: `${barPct}%`, backgroundColor: `${color}26` }}
+          style={{ height: `${barPct}%`, backgroundColor: color }}
         />
-        <div className="absolute bottom-2 flex items-end -space-x-4">
-          <CandidateAvatar name={presidente} color={color} size={54} photo={presFoto} />
-          <CandidateAvatar name={vicepresidente} color={color} size={40} photo={vpFoto} />
+        <div className="absolute bottom-0 flex items-end -space-x-7">
+          <CandidateAvatar
+            name={presidente}
+            color={color}
+            size={68}
+            photo={presFoto}
+          />
+          <CandidateAvatar
+            name={vicepresidente}
+            color={color}
+            size={50}
+            photo={vpFoto}
+          />
         </div>
       </div>
 
       <p className="mt-3 text-sm font-bold leading-tight">{presidente}</p>
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">Presidencia</p>
-      <p className="mt-1.5 text-xs font-semibold leading-tight">{vicepresidente}</p>
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">Vicepresidencia</p>
+      <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
+        Presidencia
+      </p>
+      <p className="mt-1.5 text-xs font-semibold leading-tight">
+        {vicepresidente}
+      </p>
+      <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
+        Vicepresidencia
+      </p>
 
       <div
         className="mt-3 flex items-center gap-2 max-w-full px-2.5 py-1.5 rounded-full text-[10px] font-bold leading-tight"
@@ -850,7 +1075,11 @@ function CandidateCard({
         title={coalicion}
       >
         {coalAsset?.logo && (
-          <img src={coalAsset.logo} alt="" className="w-6 h-6 rounded-full object-contain bg-white/85 flex-shrink-0" />
+          <img
+            src={coalAsset.logo}
+            alt=""
+            className="w-6 h-6 rounded-full object-contain bg-white/85 flex-shrink-0"
+          />
         )}
         <span className="truncate">{coalLabel}</span>
       </div>
@@ -868,7 +1097,10 @@ function LegCircDetail({
   circName: string;
   onBack: () => void;
 }) {
-  const circResult = useMemo(() => circToYearResult(result, circName), [result, circName]);
+  const circResult = useMemo(
+    () => circToYearResult(result, circName),
+    [result, circName],
+  );
   if (!circResult) return null;
   const candTotal = candVotesTotal(circResult.parties);
 
@@ -891,7 +1123,12 @@ function LegCircDetail({
         <p className="text-xs text-muted-foreground">{result.turno}</p>
       </div>
 
-      <StatCards censo={circResult.censoNacional} candTotal={candTotal} blanco={circResult.blanco} nulo={circResult.nulo} />
+      <StatCards
+        censo={circResult.censoNacional}
+        candTotal={candTotal}
+        blanco={circResult.blanco}
+        nulo={circResult.nulo}
+      />
       <NationalResultPanel result={circResult} />
     </motion.div>
   );
@@ -910,8 +1147,14 @@ function PresRegionDetail({
   const region = result.regiones[regionName];
   if (!region) return null;
 
-  const candTotal = useMemo(() => region.candidatos.reduce((s, c) => s + c.votes, 0), [region]);
-  const ordered = useMemo(() => [...region.candidatos].sort((a, b) => b.votes - a.votes), [region]);
+  const candTotal = useMemo(
+    () => region.candidatos.reduce((s, c) => s + c.votes, 0),
+    [region],
+  );
+  const ordered = useMemo(
+    () => [...region.candidatos].sort((a, b) => b.votes - a.votes),
+    [region],
+  );
 
   return (
     <motion.div
@@ -925,14 +1168,19 @@ function PresRegionDetail({
         className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
       >
         <ArrowLeft size={14} />
-        Volver a regiones
+        Volver a circunscripciones
       </button>
       <div className="mb-4">
         <h3 className="text-lg font-bold">{regionName}</h3>
         <p className="text-xs text-muted-foreground">{result.label}</p>
       </div>
 
-      <StatCards censo={region.censo} candTotal={candTotal} blanco={region.blanco} nulo={region.nulo} />
+      <StatCards
+        censo={region.censo}
+        candTotal={candTotal}
+        blanco={region.blanco}
+        nulo={region.nulo}
+      />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {ordered.map((c, i) => (
@@ -957,7 +1205,10 @@ function PresidentialRound({ result }: { result: PresidentialRoundResult }) {
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
 
   const candTotal = candVotesTotalPres(result.candidatos);
-  const ordered = useMemo(() => [...result.candidatos].sort((a, b) => b.votes - a.votes), [result]);
+  const ordered = useMemo(
+    () => [...result.candidatos].sort((a, b) => b.votes - a.votes),
+    [result],
+  );
   const groups = useMemo(() => buildPresidentialGroups(result), [result]);
 
   function handleTabChange(t: PresMainTab) {
@@ -969,7 +1220,12 @@ function PresidentialRound({ result }: { result: PresidentialRoundResult }) {
     <div>
       {/* Tab selector */}
       <div className="flex rounded-lg border border-border overflow-hidden w-fit mb-5">
-        {([["candidaturas", "Candidaturas"], ["regiones", "Regiones"]] as [PresMainTab, string][]).map(([t, label]) => (
+        {(
+          [
+            ["candidaturas", "Candidaturas"],
+            ["regiones", "Circunscripciones"],
+          ] as [PresMainTab, string][]
+        ).map(([t, label]) => (
           <button
             key={t}
             onClick={() => handleTabChange(t)}
@@ -982,7 +1238,12 @@ function PresidentialRound({ result }: { result: PresidentialRoundResult }) {
 
       <AnimatePresence mode="wait">
         {mainTab === "candidaturas" ? (
-          <motion.div key="cands" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            key="cands"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
             <StatCards
               censo={result.censoNacional}
               candTotal={candTotal}
@@ -1004,7 +1265,12 @@ function PresidentialRound({ result }: { result: PresidentialRoundResult }) {
             </div>
           </motion.div>
         ) : (
-          <motion.div key="regs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            key="regs"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
             <AnimatePresence mode="wait">
               {selectedRegion ? (
                 <PresRegionDetail
@@ -1014,7 +1280,12 @@ function PresidentialRound({ result }: { result: PresidentialRoundResult }) {
                   onBack={() => setSelectedRegion(null)}
                 />
               ) : (
-                <motion.div key="map" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div
+                  key="map"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                >
                   <TerritorialMapView
                     groups={groups}
                     isPresidential={true}
@@ -1031,20 +1302,33 @@ function PresidentialRound({ result }: { result: PresidentialRoundResult }) {
 }
 
 // ─────────────────────────── Helpers para sub-agregados ───────────────────────────
-function buildSubAggregate(result: ChamberYearResult, excludeKeys: string[]): ChamberYearResult {
+function buildSubAggregate(
+  result: ChamberYearResult,
+  excludeKeys: string[],
+): ChamberYearResult {
   const filtered = Object.entries(result.circunscripciones).filter(
     ([name]) => !excludeKeys.includes(name),
   );
   const partyMap = new Map<string, PartyResult>();
-  let blanco = 0, nulo = 0, censo = 0;
+  let blanco = 0,
+    nulo = 0,
+    censo = 0;
   for (const [, circ] of filtered) {
     blanco += circ.blanco;
     nulo += circ.nulo;
     censo += circ.censo;
     for (const p of circ.parties) {
       const ex = partyMap.get(p.party);
-      if (ex) { ex.votes += p.votes; ex.seats += p.seats; }
-      else { partyMap.set(p.party, { party: p.party, votes: p.votes, seats: p.seats }); }
+      if (ex) {
+        ex.votes += p.votes;
+        ex.seats += p.seats;
+      } else {
+        partyMap.set(p.party, {
+          party: p.party,
+          votes: p.votes,
+          seats: p.seats,
+        });
+      }
     }
   }
   const parties = Array.from(partyMap.values());
@@ -1052,12 +1336,17 @@ function buildSubAggregate(result: ChamberYearResult, excludeKeys: string[]): Ch
     turno: result.turno,
     censoNacional: censo,
     totalSeats: parties.reduce((s, p) => s + p.seats, 0),
-    blanco, nulo, parties,
+    blanco,
+    nulo,
+    parties,
     circunscripciones: Object.fromEntries(filtered),
   };
 }
 
-function circToYearResult(result: ChamberYearResult, circName: string): ChamberYearResult | null {
+function circToYearResult(
+  result: ChamberYearResult,
+  circName: string,
+): ChamberYearResult | null {
   const circ = result.circunscripciones[circName];
   if (!circ) return null;
   return {
@@ -1074,7 +1363,9 @@ function circToYearResult(result: ChamberYearResult, circName: string): ChamberY
 // ─────────────────────────── Vista legislativa ───────────────────────────
 function LegislativeView() {
   const [chamber, setChamber] = useState<Chamber>("sen");
-  const activeYears = Object.keys(chamber === "sen" ? SENADO_RESULTS : CAMARA_RESULTS).sort();
+  const activeYears = Object.keys(
+    chamber === "sen" ? SENADO_RESULTS : CAMARA_RESULTS,
+  ).sort();
   const [year, setYear] = useState(activeYears[activeYears.length - 1]);
   const [senadoTab, setSenadoTab] = useState<SenadoSubTab>("nac");
   const [camaraTab, setCamaraTab] = useState<CamaraSubTab>("terr");
@@ -1087,19 +1378,26 @@ function LegislativeView() {
 
   const subResult = useMemo((): ChamberYearResult => {
     if (chamber === "sen") {
-      if (senadoTab === "nac") return circToYearResult(result, "Circ. Nacional") ?? result;
+      if (senadoTab === "nac")
+        return circToYearResult(result, "Circ. Nacional") ?? result;
       return buildSubAggregate(result, ["Circ. Nacional"]);
     } else {
-      if (camaraTab === "ind") return circToYearResult(result, "Indígena") ?? result;
+      if (camaraTab === "ind")
+        return circToYearResult(result, "Indígena") ?? result;
       return buildSubAggregate(result, ["Indígena"]);
     }
   }, [chamber, senadoTab, camaraTab, result]);
 
-  const groups = useMemo(() => buildLegislativeGroups(chamber, subResult), [chamber, subResult]);
+  const groups = useMemo(
+    () => buildLegislativeGroups(chamber, subResult),
+    [chamber, subResult],
+  );
 
   function handleChamber(c: Chamber) {
     setChamber(c);
-    const ys = Object.keys(c === "sen" ? SENADO_RESULTS : CAMARA_RESULTS).sort();
+    const ys = Object.keys(
+      c === "sen" ? SENADO_RESULTS : CAMARA_RESULTS,
+    ).sort();
     setYear(ys[ys.length - 1]);
     setSelectedCirc(null);
   }
@@ -1116,14 +1414,13 @@ function LegislativeView() {
   const candTotal = candVotesTotal(subResult.parties);
   const isNacSenado = chamber === "sen" && senadoTab === "nac";
 
-  const censoNote =
-    isNacSenado
-      ? " · Circ. Nacional (papeleta única)"
-      : chamber === "sen" && senadoTab === "prov"
+  const censoNote = isNacSenado
+    ? " · Circ. Nacional (papeleta única)"
+    : chamber === "sen" && senadoTab === "prov"
       ? " · Agregado circ. provinciales"
       : chamber === "cam" && camaraTab === "ind"
-      ? " · Circ. Indígena"
-      : "";
+        ? " · Circ. Indígena"
+        : "";
 
   return (
     <div>
@@ -1131,7 +1428,12 @@ function LegislativeView() {
       <div className="flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center mb-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Cámara / Senado */}
-          {([["sen", "Senado"], ["cam", "Cámara"]] as [Chamber, string][]).map(([c, label]) => (
+          {(
+            [
+              ["sen", "Senado"],
+              ["cam", "Cámara"],
+            ] as [Chamber, string][]
+          ).map(([c, label]) => (
             <button
               key={c}
               onClick={() => handleChamber(c)}
@@ -1146,10 +1448,19 @@ function LegislativeView() {
           {/* Sub-pestañas Senado */}
           {chamber === "sen" && (
             <>
-              {([["nac", "Circ. Nacional"], ["prov", "Provincias"]] as [SenadoSubTab, string][]).map(([t, label]) => (
+              {(
+                [
+                  ["nac", "Circ. Nacional"],
+                  ["prov", "Provincias"],
+                ] as [SenadoSubTab, string][]
+              ).map(([t, label]) => (
                 <button
                   key={t}
-                  onClick={() => { setSenadoTab(t); handleSubTab(); }}
+                  onClick={() => {
+                    setSenadoTab(t);
+                    handleSubTab();
+                    if (t === "nac") setMainTab("partidos"); // 1. Forza la pestaña 'partidos' si entra a Nacional
+                  }}
                   className={`px-3 py-1 rounded-lg text-xs border transition-all ${senadoTab === t ? "bg-primary/15 text-primary border-primary/30 font-medium" : "bg-transparent border-border text-muted-foreground hover:text-foreground"}`}
                 >
                   {label}
@@ -1161,10 +1472,18 @@ function LegislativeView() {
           {/* Sub-pestañas Cámara */}
           {chamber === "cam" && (
             <>
-              {([["terr", "Territoriales"], ["ind", "Circ. Indígena"]] as [CamaraSubTab, string][]).map(([t, label]) => (
+              {(
+                [
+                  ["terr", "Territoriales"],
+                  ["ind", "Circ. Indígena"],
+                ] as [CamaraSubTab, string][]
+              ).map(([t, label]) => (
                 <button
                   key={t}
-                  onClick={() => { setCamaraTab(t); handleSubTab(); }}
+                  onClick={() => {
+                    setCamaraTab(t);
+                    handleSubTab();
+                  }}
                   className={`px-3 py-1 rounded-lg text-xs border transition-all ${camaraTab === t ? "bg-primary/15 text-primary border-primary/30 font-medium" : "bg-transparent border-border text-muted-foreground hover:text-foreground"}`}
                 >
                   {label}
@@ -1179,7 +1498,10 @@ function LegislativeView() {
           {activeYears.map((y) => (
             <button
               key={y}
-              onClick={() => { setYear(y); setSelectedCirc(null); }}
+              onClick={() => {
+                setYear(y);
+                setSelectedCirc(null);
+              }}
               className={`px-4 py-1.5 text-sm transition-all ${currentYear === y ? "bg-primary text-primary-foreground" : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
             >
               {y}
@@ -1189,21 +1511,29 @@ function LegislativeView() {
       </div>
 
       <p className="text-xs text-muted-foreground mb-3">
-        {result.turno} · Censo {fmt(subResult.censoNacional)}{censoNote}
+        {result.turno} · Censo {fmt(subResult.censoNacional)}
+        {censoNote}
       </p>
 
-      {/* Partidos / Circunscripciones main tabs */}
-      <div className="flex rounded-lg border border-border overflow-hidden w-fit mb-5">
-        {([["partidos", "Partidos"], ["circ", "Circunscripciones"]] as [LegMainTab, string][]).map(([t, label]) => (
-          <button
-            key={t}
-            onClick={() => handleMainTab(t)}
-            className={`px-4 py-1.5 text-sm transition-all ${mainTab === t ? "bg-primary text-primary-foreground" : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* 2. Oculta las pestañas Partidos/Circunscripciones en la Circunscripción Nacional */}
+      {!isNacSenado && (
+        <div className="flex rounded-lg border border-border overflow-hidden w-fit mb-5">
+          {(
+            [
+              ["partidos", "Partidos"],
+              ["circ", "Circunscripciones"],
+            ] as [LegMainTab, string][]
+          ).map(([t, label]) => (
+            <button
+              key={t}
+              onClick={() => handleMainTab(t)}
+              className={`px-4 py-1.5 text-sm transition-all ${mainTab === t ? "bg-primary text-primary-foreground" : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -1213,7 +1543,8 @@ function LegislativeView() {
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.18 }}
         >
-          {mainTab === "partidos" ? (
+          {/* 3. Muestra directamente el panel de partidos/resultados cuando esté en Nacional */}
+          {mainTab === "partidos" || isNacSenado ? (
             <>
               <StatCards
                 censo={subResult.censoNacional}
@@ -1224,36 +1555,30 @@ function LegislativeView() {
               <NationalResultPanel result={subResult} />
             </>
           ) : (
-            /* Circunscripciones tab */
-            isNacSenado ? (
-              <div className="bg-card border border-border rounded-xl p-8 text-center">
-                <p className="text-sm text-muted-foreground">
-                  La Circunscripción Nacional es una única papeleta votada a nivel país.
-                </p>
-                <p className="text-xs text-muted-foreground mt-1 opacity-70">
-                  No se divide en sub-circunscripciones geográficas.
-                </p>
-              </div>
-            ) : (
-              <AnimatePresence mode="wait">
-                {selectedCirc ? (
-                  <LegCircDetail
-                    key={selectedCirc}
-                    result={result}
-                    circName={selectedCirc}
-                    onBack={() => setSelectedCirc(null)}
+            /* Circunscripciones tab (Solo visible en Provincias o Territoriales) */
+            <AnimatePresence mode="wait">
+              {selectedCirc ? (
+                <LegCircDetail
+                  key={selectedCirc}
+                  result={result}
+                  circName={selectedCirc}
+                  onBack={() => setSelectedCirc(null)}
+                />
+              ) : (
+                <motion.div
+                  key="map"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <TerritorialMapView
+                    groups={groups}
+                    isPresidential={false}
+                    onSelectCirc={setSelectedCirc}
                   />
-                ) : (
-                  <motion.div key="map" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                    <TerritorialMapView
-                      groups={groups}
-                      isPresidential={false}
-                      onSelectCirc={setSelectedCirc}
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            )
+                </motion.div>
+              )}
+            </AnimatePresence>
           )}
         </motion.div>
       </AnimatePresence>
@@ -1264,7 +1589,8 @@ function LegislativeView() {
 // ─────────────────────────── Componente principal ───────────────────────────
 export default function Elecciones() {
   const [section, setSection] = useState<Section>("legislativas");
-  const [round, setRound] = useState<keyof typeof PRESIDENCIAL_RESULTS>("segunda_2026");
+  const [round, setRound] =
+    useState<keyof typeof PRESIDENCIAL_RESULTS>("segunda_2026");
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
@@ -1274,34 +1600,53 @@ export default function Elecciones() {
         </div>
         <div>
           <h2 className="text-xl font-bold text-foreground">Elecciones</h2>
-          <p className="text-sm text-muted-foreground">Resultados históricos legislativos y presidenciales</p>
+          <p className="text-sm text-muted-foreground">
+            Resultados históricos legislativos y presidenciales
+          </p>
         </div>
       </div>
 
       <div className="flex rounded-lg border border-border overflow-hidden w-fit mb-6">
-        {([["legislativas", "Legislativas", Landmark], ["presidencial", "Presidencial", Users2]] as [Section, string, typeof Landmark][]).map(
-          ([s, label, Icon]) => (
-            <button
-              key={s}
-              onClick={() => setSection(s)}
-              className={`flex items-center gap-1.5 px-4 py-2 text-sm transition-all ${section === s ? "bg-primary text-primary-foreground" : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
-            >
-              <Icon size={14} />
-              {label}
-            </button>
-          )
-        )}
+        {(
+          [
+            ["legislativas", "Legislativas", Landmark],
+            ["presidencial", "Presidencial", Users2],
+          ] as [Section, string, typeof Landmark][]
+        ).map(([s, label, Icon]) => (
+          <button
+            key={s}
+            onClick={() => setSection(s)}
+            className={`flex items-center gap-1.5 px-4 py-2 text-sm transition-all ${section === s ? "bg-primary text-primary-foreground" : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
+          >
+            <Icon size={14} />
+            {label}
+          </button>
+        ))}
       </div>
 
       <AnimatePresence mode="wait">
         {section === "legislativas" ? (
-          <motion.div key="leg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            key="leg"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
             <LegislativeView />
           </motion.div>
         ) : (
-          <motion.div key="pres" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            key="pres"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
             <div className="flex rounded-lg border border-border overflow-hidden w-fit mb-6">
-              {(Object.keys(PRESIDENCIAL_RESULTS) as (keyof typeof PRESIDENCIAL_RESULTS)[]).map((r) => (
+              {(
+                Object.keys(
+                  PRESIDENCIAL_RESULTS,
+                ) as (keyof typeof PRESIDENCIAL_RESULTS)[]
+              ).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRound(r)}

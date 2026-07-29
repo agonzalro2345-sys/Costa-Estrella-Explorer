@@ -1543,7 +1543,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
         votes: 6144797,
       },
       {
-        candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+        candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
         coalicion: "Libertad (RN-PNL-F&L)",
         votes: 2826468,
       },
@@ -1580,7 +1580,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 148581,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 52126,
           },
@@ -1622,7 +1622,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 1848,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 1561,
           },
@@ -1654,7 +1654,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 121205,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 34295,
           },
@@ -1691,7 +1691,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 502192,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 382857,
           },
@@ -1728,7 +1728,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 195290,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 136025,
           },
@@ -1765,7 +1765,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 92817,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 41717,
           },
@@ -1802,7 +1802,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 84271,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 29847,
           },
@@ -1839,7 +1839,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 238918,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 114481,
           },
@@ -1876,7 +1876,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 213815,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 101491,
           },
@@ -1913,7 +1913,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 228941,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 71757,
           },
@@ -1950,7 +1950,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 40183,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 28283,
           },
@@ -1987,7 +1987,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 704103,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 402574,
           },
@@ -2024,7 +2024,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 131492,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 44012,
           },
@@ -2061,7 +2061,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 21949,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 5701,
           },
@@ -2098,7 +2098,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 142613,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 75571,
           },
@@ -2135,7 +2135,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 108915,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 82679,
           },
@@ -2172,7 +2172,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 364918,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 322884,
           },
@@ -2209,7 +2209,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 440190,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 245918,
           },
@@ -2246,7 +2246,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 998654,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 405828,
           },
@@ -2283,7 +2283,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 281941,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 135058,
           },
@@ -2320,7 +2320,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 35002,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 18952,
           },
@@ -2357,7 +2357,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 155918,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 86914,
           },
@@ -2394,7 +2394,7 @@ export const PRESIDENCIAL_RESULTS: Record<string, PresidentialRoundResult> = {
             votes: 22831,
           },
           {
-            candidatura: "Carlos Molano (P) - Marco Tulio Pontussi (VP)",
+            candidatura: "Carlos Ramos (P) - Marco Tulio Pontussi (VP)",
             coalicion: "Libertad (RN-PNL-F&L)",
             votes: 5937,
           },
