@@ -182,7 +182,7 @@ export default function Congreso() {
   function mapFillFor(svgId: string): string {
     const winner = bloqueWinner[svgId];
     if (!winner) return "#334155";
-    if (mapSelected && toSvgId(mapSelected) === svgId) return "#ff0059";
+    if (mapSelected && toSvgId(mapSelected) === svgId) return "#EFBF04";
     if (mapHovered === svgId) return "#fbbf24";
     if (bloqueFilter) return winner === bloqueFilter ? BLOQUE_MAP_COLORS[winner] : BLOQUE_DIM[winner];
     return BLOQUE_MAP_COLORS[winner];
@@ -249,7 +249,7 @@ export default function Congreso() {
       >
         <td className="px-3 py-2.5">
           <div className="flex items-center gap-2">
-            {isSel && <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#ff0059" }} />}
+            {isSel && <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "#EFBF04" }} />}
             <div>
               <p className="font-medium text-sm text-foreground">{r.name}</p>
               <p className="text-xs text-muted-foreground">{r.type}</p>
@@ -427,7 +427,7 @@ export default function Congreso() {
                     </>
                   )}
                   <text
-                    x={CX} y={CY - 36}
+                    x={CX} y={CY - 40}
                     textAnchor="middle" fontSize="7"
                     className="font-sans font-semibold uppercase tracking-wide"
                     fill={PARTY_COLORS[svgHover.sigla] ?? "currentColor"}
@@ -436,7 +436,7 @@ export default function Congreso() {
                     {PARTIES.find(p => p.sigla === svgHover.sigla)?.name ?? svgHover.sigla}
                   </text>
                   <text
-                    x={CX} y={CY - 16}
+                    x={CX} y={CY - 17}
                     textAnchor="middle" fontSize="21"
                     className="font-sans font-extrabold tabular-nums"
                     fill={PARTY_COLORS[svgHover.sigla] ?? "currentColor"}
@@ -445,6 +445,15 @@ export default function Congreso() {
                     {tab === "sen"
                       ? currentParties.find(p => p.sigla === svgHover.sigla)?.sen
                       : currentParties.find(p => p.sigla === svgHover.sigla)?.cam}
+                  </text>
+                  <text
+                    x={CX} y={CY - 4}
+                    textAnchor="middle" fontSize="6"
+                    className="font-sans font-medium uppercase tracking-wide fill-current"
+                    opacity="0.45"
+                    style={{ pointerEvents: "none" }}
+                  >
+                    Escaños
                   </text>
                 </>
               ) : (
