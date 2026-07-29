@@ -44,6 +44,7 @@ import {
   findCandidatePhoto,
   findCoalitionAsset,
 } from "@/data/electionAssets";
+import { getOrderedCoordinates, getSeatRadius } from "@/data/hemiciclo";
 
 // ─────────────────────────── Tipos ───────────────────────────
 type Section = "legislativas" | "presidencial";
