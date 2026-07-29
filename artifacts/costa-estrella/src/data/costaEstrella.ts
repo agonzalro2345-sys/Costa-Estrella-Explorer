@@ -188,7 +188,7 @@ export const TERRITORY_DATA: Territory[] = [
   {
     name: "Pueblos autóctonos",
     cap: "—",
-    pop: 2052413,
+    pop: 1471063,
     sen: 0,
     rep: 5,
     type: "special",
@@ -196,7 +196,7 @@ export const TERRITORY_DATA: Territory[] = [
   {
     name: "Circunscripción internacional",
     cap: "—",
-    pop: 687308,
+    pop: 691438,
     sen: 0,
     rep: 3,
     type: "special",
