@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-// Añadimos UserCheck y Briefcase a los iconos
 import {
   MapPin,
   Users,
@@ -9,11 +8,13 @@ import {
   ChevronRight,
   Briefcase,
   LayoutDashboard,
+  Sparkles,
 } from "lucide-react";
 
-// Verifica que estas rutas existan en tu carpeta de assets
-import sealImg from "@assets/Costa_Estrella_(2)_1778384886725.png";
-import gobBanner from "@assets/1_1778384939563.png";
+// Nota: sealImg y gobBanner ya no se usan en esta versión del Inicio.
+// El escudo grande flotando sobre una foto de banner era justo lo que
+// generaba el efecto "perfil de Facebook". El escudo de tu nav superior
+// ya cumple esa función de marca, así que aquí no se repite.
 import congresoBanner from "@assets/Costa_Estrella_(4)_1778385007802.png";
 
 interface InicioProp {
@@ -21,41 +22,11 @@ interface InicioProp {
 }
 
 const stats = [
-  {
-    label: "Población total",
-    value: "44.623.091",
-    icon: Users,
-    color: "text-blue-600 dark:text-blue-400",
-    bg: "bg-blue-500/10",
-  },
-  {
-    label: "Provincias",
-    value: "21",
-    icon: MapPin,
-    color: "text-emerald-600 dark:text-emerald-400",
-    bg: "bg-emerald-500/10",
-  },
-  {
-    label: "Capital Nacional",
-    value: "Reunión",
-    icon: Building2,
-    color: "text-amber-600 dark:text-amber-400",
-    bg: "bg-amber-500/10",
-  },
-  {
-    label: "Congreso",
-    value: "355",
-    icon: Vote,
-    color: "text-purple-600 dark:text-purple-400",
-    bg: "bg-purple-500/10",
-  },
-  {
-    label: "Presidente",
-    value: "Tomás León Rosenbauer",
-    icon: UserCheck,
-    color: "text-rose-600 dark:text-rose-400",
-    bg: "bg-rose-500/10",
-  },
+  { label: "Población total", value: "44.623.091", icon: Users },
+  { label: "Provincias", value: "21", icon: MapPin },
+  { label: "Capital Nacional", value: "Reunión", icon: Building2 },
+  { label: "Congreso", value: "355", icon: Vote },
+  { label: "Presidente", value: "Tomás León Rosenbauer", icon: UserCheck },
 ];
 
 const sections = [
@@ -65,8 +36,6 @@ const sections = [
     description:
       "División administrativa, poblaciones y capitales de las provincias y el DC.",
     icon: MapPin,
-    accent: "border-l-blue-500",
-    hover: "hover:bg-blue-500/5",
   },
   {
     id: "ejecutivo",
@@ -74,8 +43,6 @@ const sections = [
     description:
       "Gabinete presidencial, ministerios y estructura de la administración nacional.",
     icon: Briefcase,
-    accent: "border-l-amber-500",
-    hover: "hover:bg-amber-500/5",
   },
   {
     id: "congreso",
@@ -83,8 +50,6 @@ const sections = [
     description:
       "Distribución legislativa por circunscripción y bloques políticos.",
     icon: LayoutDashboard,
-    accent: "border-l-purple-500",
-    hover: "hover:bg-purple-500/5",
   },
   {
     id: "elecciones",
@@ -92,78 +57,116 @@ const sections = [
     description:
       "Resultados históricos legislativos y presidenciales, por año y circunscripción.",
     icon: Vote,
-    accent: "border-l-rose-500",
-    hover: "hover:bg-rose-500/5",
   },
 ];
 
+// Puntitos/chispas decorativas tomadas del motivo de la bandera (las
+// estrellitas alrededor del compás). Son puramente decorativas y muy
+// sutiles — no deben distraer del contenido.
+const sparkPositions = [
+  { top: "14%", left: "16%", size: 10, rotate: 8 },
+  { top: "22%", left: "38%", size: 8, rotate: -12 },
+  { top: "12%", left: "62%", size: 9, rotate: 20 },
+  { top: "60%", left: "8%", size: 7, rotate: -6 },
+  { top: "70%", left: "50%", size: 8, rotate: 14 },
+  { top: "30%", left: "85%", size: 9, rotate: -18 },
+];
+
+function Spark({
+  top,
+  left,
+  size,
+  rotate,
+}: {
+  top: string;
+  left: string;
+  size: number;
+  rotate: number;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      style={{
+        position: "absolute",
+        top,
+        left,
+        width: size,
+        height: size,
+        transform: `rotate(${rotate}deg)`,
+      }}
+      className="text-[#d7d1ee] dark:text-[#e5e0f5]/60"
+      aria-hidden="true"
+    >
+      <path
+        d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 export default function Inicio({ onNavigate }: InicioProp) {
   return (
-    <div className="relative min-h-screen pb-12 bg-background">
-      {/* Banner Superior con corrección de contraste para modo oscuro */}
-      <div className="relative h-48 md:h-64 w-full overflow-hidden">
-        <img
-          src={gobBanner}
-          className="w-full h-full object-cover opacity-80 dark:opacity-30 transition-opacity"
-          alt="Banner"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
-      </div>
+    <div className="min-h-screen pb-12 bg-background">
+      <div className="max-w-6xl mx-auto px-6 pt-10">
+        {/* HERO — un solo bloque, sin banner de foto ni escudo flotante */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative overflow-hidden rounded-3xl border border-[#e0dcef] dark:border-[#453a8a] bg-[#f7f5fb] dark:bg-[#332b6b] mb-6"
+        >
+          {/* chispas decorativas de fondo */}
+          <div className="absolute inset-0 pointer-events-none">
+            {sparkPositions.map((s, i) => (
+              <Spark key={i} {...s} />
+            ))}
+          </div>
 
-      <div className="max-w-6xl mx-auto px-6 -mt-20 relative z-10">
-        {/* Cabecera Principal */}
-        <div className="flex flex-col md:flex-row items-center md:items-end gap-6 mb-12">
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="bg-card p-4 rounded-2xl shadow-xl border border-border"
-          >
-            <img
-              src={sealImg}
-              alt="Escudo"
-              className="h-28 w-28 md:h-32 md:w-32 object-contain"
-            />
-          </motion.div>
-          <div className="text-center md:text-left">
-            <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground uppercase">
-              República de <span className="text-primary">Costa Estrella</span>
-            </h1>
-            <p className="text-muted-foreground font-medium text-base md:text-lg">
+          <div className="relative px-6 md:px-10 pt-10 pb-8">
+            <div className="flex items-center gap-2 mb-3">
+              <Sparkles className="h-4 w-4 text-[#a83a34] dark:text-[#e0524a]" />
+              <span className="text-xs font-semibold tracking-[0.15em] uppercase text-[#a83a34] dark:text-[#e0524a]">
+                República de Costa Estrella
+              </span>
+            </div>
+            <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-[#2a2456] dark:text-[#faf9f5] max-w-xl mb-2">
               Portal oficial de información nacional
+            </h1>
+            <p className="text-sm md:text-base text-[#615a8a] dark:text-[#c3bfe6] max-w-md">
+              Territorio, gobierno, congreso y elecciones de la república.
             </p>
           </div>
-        </div>
 
-        {/* ESTADÍSTICAS CORREGIDAS: Ahora con 5 columnas y altura uniforme */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-10">
-          {stats.map((s, i) => (
-            <motion.div
-              key={s.label}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="bg-card border border-border p-4 rounded-2xl shadow-sm hover:border-primary/30 transition-all flex flex-col h-full min-h-[120px]"
-            >
-              <div className={`p-2 w-fit rounded-lg ${s.bg} ${s.color} mb-3`}>
-                <s.icon size={18} />
-              </div>
-              <div className="flex flex-col justify-end flex-1">
+          {/* Franja de estadísticas — el rojo de la bandera con protagonismo real */}
+          <div className="relative grid grid-cols-2 md:grid-cols-5 bg-[#a83a34]">
+            {stats.map((s, i) => (
+              <motion.div
+                key={s.label}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.1 + i * 0.05 }}
+                className={`px-4 py-4 md:py-5 ${
+                  i < stats.length - 1
+                    ? "border-r border-[#c25850]/50"
+                    : ""
+                } ${i >= 4 ? "col-span-2 md:col-span-1" : ""}`}
+              >
                 <p
-                  className={`font-black text-foreground tabular-nums leading-tight ${
-                    s.value.length > 15 ? "text-sm md:text-base" : "text-xl"
+                  className={`font-semibold text-[#fdf3f2] tabular-nums leading-tight ${
+                    s.value.length > 15 ? "text-sm md:text-base" : "text-lg md:text-xl"
                   }`}
                 >
                   {s.value}
                 </p>
-                <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mt-1">
+                <p className="text-[10px] uppercase tracking-widest font-medium text-[#f0bcb7] mt-1">
                   {s.label}
                 </p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
 
-        {/* NAVEGACIÓN: 4 columnas balanceadas */}
+        {/* NAVEGACIÓN */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {sections.map((sec, i) => (
             <motion.button
@@ -172,11 +175,11 @@ export default function Inicio({ onNavigate }: InicioProp) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 + i * 0.05 }}
-              className={`group text-left bg-card border border-border rounded-2xl p-5 border-l-4 ${sec.accent} ${sec.hover} shadow-sm transition-all flex flex-col justify-between min-h-[160px]`}
+              className="group text-left bg-card border border-border border-t-2 border-t-[#a83a34] rounded-2xl p-5 hover:border-t-[#e0524a] shadow-sm transition-all flex flex-col justify-between min-h-[160px]"
             >
               <div>
                 <div className="flex justify-between items-start mb-4">
-                  <div className="p-2 bg-muted rounded-lg text-muted-foreground group-hover:text-primary transition-colors">
+                  <div className="p-2 bg-muted rounded-lg text-[#8a8a2e] dark:text-[#c9c445]">
                     <sec.icon size={20} />
                   </div>
                   <ChevronRight
